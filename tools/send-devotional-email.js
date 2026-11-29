@@ -299,7 +299,7 @@ function buildEmail(entry, isoDate, unsub) {
   const when = longDate(isoDate);
   const title = String(entry.title || '').trim();
   const ref = String(entry.verseReference || '').trim();
-  const verse = String(entry.verseText || '');
+  const verse = String(entry.verseText || '').replace(/\{[a-z]+\}/g, '');
   const reflection = String(entry.reflection || '');
   const prayer = String(entry.prayer || '');
   const subject = title + ' · ' + when;

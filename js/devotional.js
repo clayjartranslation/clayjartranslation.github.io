@@ -159,7 +159,7 @@
     }
     card.appendChild(ref);
     var quote = el('blockquote', 'dev-verse');
-    quote.textContent = entry.verseText || '';
+    quote.textContent = String(entry.verseText || '').replace(/\{[a-z]+\}/g, '');
     card.appendChild(quote);
     article.appendChild(card);
 
