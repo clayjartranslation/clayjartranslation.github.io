@@ -1,5 +1,6 @@
 /* Hidden Ask/Prayer preview page (ask.html): hidden from nav and sitemap, on-device only,
-   tier detection order, consent before download, search-only answers and Scripture prayers. */
+   tier detection order, consent before download, Gemini Nano session smoke check,
+   search-only answers and Scripture prayers. */
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -8,6 +9,116 @@ const root = path.join(__dirname, '..');
 const isCtb = fs.existsSync(path.join(root, 'downloads.html'));
 const A = require('../js/ask.js');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+
+function nanoFallbackTextSafe(api) {
+  assert.strictEqual(typeof api.nanoFallbackText, 'function');
+  assert.ok(!api.SMOKE_PROMPT.includes('http'));
+  return true;
+}
+
+function click(node) {
+  assert.ok(node, 'missing control');
+  (node.listeners.click || []).forEach((fn) => fn({ preventDefault() {} }));
+}
+
+function pageDom() {
+  const nodes = {};
+  function make(id) {
+    if (id && nodes[id]) return nodes[id];
+    const node = {
+      id,
+      hidden: false,
+      value: '',
+      textContent: '',
+      _html: '',
+      listeners: {},
+      attrs: {},
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      getAttribute(k) { return this.attrs[k] == null ? null : this.attrs[k]; },
+      addEventListener(type, fn) { (this.listeners[type] || (this.listeners[type] = [])).push(fn); },
+      focus() { this.focused = true; },
+    };
+    Object.defineProperty(node, 'innerHTML', {
+      get() { return this._html; },
+      set(html) {
+        this._html = String(html);
+        const re = /<(\w+)([^>]*)>/g;
+        let m;
+        while ((m = re.exec(this._html))) {
+          const attrs = {};
+          const attrRe = /([:\w-]+)(?:="([^"]*)")?/g;
+          let a;
+          while ((a = attrRe.exec(m[2]))) attrs[a[1]] = a[2] == null ? '' : a[2];
+          if (!attrs.id) continue;
+          const child = make(attrs.id);
+          child.hidden = Object.prototype.hasOwnProperty.call(attrs, 'hidden');
+          child.listeners = {};
+          if (attrs.value != null && attrs.value !== '') child.value = Number(attrs.value);
+        }
+      },
+    });
+    if (id) nodes[id] = node;
+    return node;
+  }
+  const tabAsk = make('');
+  tabAsk.attrs['data-mode'] = 'ask';
+  const tabPray = make('');
+  tabPray.attrs['data-mode'] = 'pray';
+  ['askStatus', 'askTier', 'askConsent', 'askOut', 'askForm', 'askQ', 'askLabel', 'askGo'].forEach((id) => make(id));
+  nodes.askConsent.hidden = true;
+  const doc = {
+    body: { getAttribute: () => 'cjt' },
+    querySelector: (sel) => (sel.startsWith('#') ? nodes[sel.slice(1)] || null : null),
+    querySelectorAll: (sel) => (sel === '.ask-tabs button' ? [tabAsk, tabPray] : []),
+  };
+  return { doc, nodes };
+}
+
+async function settle() {
+  for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r));
+}
+
+// availability state plus hooks: { reply, onCreate, fire(sendLoaded), createError, createErrorName, promptError, onPrompt, session }
+function mockModel(state, hooks) {
+  hooks = hooks || {};
+  const record = { prompts: [], signal: undefined, destroyed: false };
+  return {
+    availability: async () => state,
+    async create(opts) {
+      record.signal = opts && opts.signal;
+      if (opts && typeof opts.monitor === 'function' && hooks.fire) {
+        opts.monitor({
+          addEventListener(type, fn) {
+            assert.strictEqual(type, 'downloadprogress');
+            hooks.fire((evt) => fn(evt));
+          },
+        });
+      }
+      if (hooks.onCreate) hooks.onCreate(record);
+      if (hooks.createErrorName || hooks.createError) {
+        const err = hooks.createError || new Error(hooks.createErrorName);
+        if (hooks.createErrorName) err.name = hooks.createErrorName;
+        throw err;
+      }
+      if (hooks.session === null) return null;
+      const session = {
+        signals: [],
+        destroy() { record.destroyed = true; },
+        async prompt(text, popts) {
+          record.prompts.push(text);
+          session.signals.push(popts && popts.signal);
+          if (hooks.onPrompt) hooks.onPrompt(text, popts);
+          if (hooks.promptError) throw hooks.promptError;
+          return hooks.reply == null ? 'ready' : hooks.reply;
+        },
+      };
+      record.session = session;
+      return session;
+    },
+    // The test reads destroyed off the result by wrapping prepareNanoSession's session.
+    _record: record,
+  };
+}
 
 (async () => {
   const html = read('ask.html');
@@ -54,6 +165,173 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
   ['qwen4b', 'qwen17b', 'qwen06b', 'wasm'].forEach((id) => assert.ok(A.TIERS[id].mb > 0 && /\d/.test(A.TIERS[id].size), id + ' shows its download size'));
   assert.ok(src.indexOf('openConsent') > 0 && src.includes('Nothing downloads unless you choose Download'));
 
+  // Gemini Nano session: only after consent, and only a fixed smoke prompt (never the reader's words).
+  assert.strictEqual(A.SMOKE_PROMPT, 'Reply with the single word ready.');
+  assert.strictEqual(A.NANO_READY_TEXT, 'On-device AI ready');
+  assert.ok(src.includes(A.NANO_READY_TEXT));
+  assert.ok(src.includes("if (detected && detected.id === 'nano') startNano();"), 'Nano starts only after the consent click');
+  assert.strictEqual((src.match(/prepareNanoSession\(\{/g) || []).length, 1);
+  assert.strictEqual((src.match(/\.prompt\(/g) || []).length, 1);
+  assert.ok(src.includes('downloadprogress') && src.includes('AbortController'));
+  assert.ok(src.includes('The on-device model is not switched on in this preview yet'), 'other tiers still do not load a model');
+  const sw = read('sw.js');
+  assert.ok(!sw.includes('ask.html') && !sw.includes('js/ask.js') && !sw.includes('css/ask.css'), 'ask preview is not precached');
+  assert.ok(nanoFallbackTextSafe(A));
+
+  const seenUser = 'FORGIVENESS-TOKEN-NOT-FOR-THE-MODEL';
+  for (const state of ['available', 'downloadable', 'downloading', 'readily', 'after-download']) {
+    const created = [];
+    const result = await A.prepareNanoSession({
+      question: seenUser,
+      LanguageModel: mockModel(state, {
+        onCreate(opts) { created.push(opts); },
+        reply: '  ready  ',
+      }),
+    });
+    assert.strictEqual(result.ok, true, state);
+    assert.strictEqual(result.fallback, false, state);
+    assert.strictEqual(result.state, state);
+    assert.strictEqual(result.reply, 'ready');
+    assert.strictEqual(created.length, 1, state);
+    assert.deepStrictEqual(created[0].prompts, [A.SMOKE_PROMPT]);
+    assert.ok(!created[0].prompts.some((p) => p.includes(seenUser)));
+    assert.ok(!JSON.stringify(created[0].signal || '').includes(seenUser));
+  }
+
+  const progress = [];
+  const states = [];
+  const ctrl = new AbortController();
+  const downloading = await A.prepareNanoSession({
+    signal: ctrl.signal,
+    onState: (s) => states.push(s),
+    onProgress: (n) => progress.push(n),
+    LanguageModel: mockModel('downloading', {
+      fire(monitor) {
+        monitor({ loaded: -0.2 });
+        monitor({ loaded: 0.25 });
+        monitor({ loaded: 1.8 });
+        monitor({});
+      },
+    }),
+  });
+  assert.strictEqual(downloading.ok, true);
+  assert.deepStrictEqual(states, ['downloading']);
+  assert.deepStrictEqual(progress, [0, 0.25, 1, 0]);
+  assert.strictEqual(downloading.session.signals.length, 1);
+  assert.strictEqual(downloading.session.signals[0], ctrl.signal);
+
+  let uiThrew = false;
+  const stillReady = await A.prepareNanoSession({
+    onProgress: () => { uiThrew = true; throw new Error('display'); },
+    LanguageModel: mockModel('downloadable', { fire(monitor) { monitor({ loaded: 0.4 }); } }),
+  });
+  assert.strictEqual(uiThrew, true);
+  assert.strictEqual(stillReady.ok, true);
+
+  for (const state of ['unavailable', 'no', '']) {
+    let created = 0;
+    const missed = await A.prepareNanoSession({
+      onState: () => { throw new Error('should not announce ' + state); },
+      LanguageModel: { availability: async () => state, create: async () => { created += 1; } },
+    });
+    assert.strictEqual(missed.ok, false, state || 'empty');
+    assert.strictEqual(missed.fallback, true);
+    assert.strictEqual(missed.reason, 'unavailable');
+    assert.strictEqual(created, 0, state || 'empty');
+  }
+
+  let threwCreated = 0;
+  const threw = await A.prepareNanoSession({
+    LanguageModel: { availability: async () => { throw new Error('x'); }, create: async () => { threwCreated += 1; } },
+  });
+  assert.strictEqual(threw.reason, 'unavailable');
+  assert.strictEqual(threwCreated, 0);
+  assert.strictEqual((await A.prepareNanoSession({})).reason, 'missing');
+  assert.strictEqual((await A.prepareNanoSession({ LanguageModel: { availability: async () => 'available' } })).reason, 'missing');
+
+  const older = await A.prepareNanoSession({
+    ai: { languageModel: { capabilities: async () => ({ available: 'readily' }), create: async () => ({ prompt: async (text) => text }) } },
+  });
+  assert.strictEqual(older.ok, true);
+  assert.strictEqual(older.reply, A.SMOKE_PROMPT);
+  let olderCalled = 0;
+  await A.prepareNanoSession({
+    LanguageModel: { availability: async () => 'unavailable', create: async () => { olderCalled += 1; } },
+    ai: { languageModel: { availability: async () => 'available', create: async () => { olderCalled += 10; return { prompt: async () => 'ready' }; } } },
+  });
+  assert.strictEqual(olderCalled, 0, 'window.LanguageModel wins and unavailable does not create');
+
+  const createErr = await A.prepareNanoSession({
+    LanguageModel: mockModel('available', { createError: new Error('nope') }),
+  });
+  assert.strictEqual(createErr.reason, 'create-failed');
+  assert.strictEqual(createErr.fallback, true);
+  const emptyModel = mockModel('available', { reply: '   ' });
+  const empty = await A.prepareNanoSession({ LanguageModel: emptyModel });
+  assert.strictEqual(empty.reason, 'empty');
+  assert.strictEqual(empty.session, undefined);
+  assert.strictEqual(emptyModel._record.destroyed, true);
+  const notText = await A.prepareNanoSession({ LanguageModel: mockModel('available', { reply: { text: 'ready' } }) });
+  assert.strictEqual(notText.reason, 'empty');
+  const promptModel = mockModel('available', { promptError: new Error('boom') });
+  const promptErr = await A.prepareNanoSession({ LanguageModel: promptModel });
+  assert.strictEqual(promptErr.reason, 'prompt-failed');
+  assert.strictEqual(promptModel._record.destroyed, true);
+  const noSession = await A.prepareNanoSession({ LanguageModel: mockModel('available', { session: null }) });
+  assert.strictEqual(noSession.reason, 'create-failed');
+
+  const pre = new AbortController();
+  pre.abort();
+  let preCreated = 0;
+  const preAbort = await A.prepareNanoSession({
+    signal: pre.signal,
+    LanguageModel: { availability: async () => 'available', create: async () => { preCreated += 1; } },
+  });
+  assert.strictEqual(preAbort.reason, 'aborted');
+  assert.strictEqual(preAbort.fallback, true);
+  assert.strictEqual(preCreated, 0);
+
+  const mid = new AbortController();
+  const midAbort = await A.prepareNanoSession({
+    signal: mid.signal,
+    LanguageModel: {
+      availability: async () => { mid.abort(); return 'downloadable'; },
+      create: async () => { throw new Error('create should not run'); },
+    },
+  });
+  assert.strictEqual(midAbort.reason, 'aborted');
+
+  const during = new AbortController();
+  const duringAbort = await A.prepareNanoSession({
+    signal: during.signal,
+    onProgress: () => during.abort(),
+    LanguageModel: mockModel('downloading', {
+      fire(monitor) { monitor({ loaded: 0.2 }); },
+      createErrorName: 'AbortError',
+    }),
+  });
+  assert.strictEqual(duringAbort.reason, 'aborted');
+  assert.strictEqual(duringAbort.fallback, true);
+
+  const promptAbortCtl = new AbortController();
+  const promptAbortModel = mockModel('available', {
+    onPrompt() {
+      promptAbortCtl.abort();
+      const err = new Error('stopped');
+      err.name = 'AbortError';
+      throw err;
+    },
+  });
+  const promptAbort = await A.prepareNanoSession({
+    signal: promptAbortCtl.signal,
+    LanguageModel: promptAbortModel,
+  });
+  assert.strictEqual(promptAbort.reason, 'aborted');
+  assert.strictEqual(promptAbortModel._record.destroyed, true);
+  assert.strictEqual(A.nanoFallbackText('aborted'), 'Download canceled. Ask and Prayer use verse search.');
+  assert.ok(A.nanoFallbackText('create-failed').includes('verse search'));
+  assert.ok(A.nanoFallbackText().includes('Nothing you type leaves this device'));
+
   // Search-only answers from this site's own published verses.
   const cat = JSON.parse(read('data/books.json'));
   const avail = cat.books.filter((b) => b.file && b.translated && b.translated.length);
@@ -99,6 +377,134 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
   assert.ok(prayer.endsWith(A.ENDING));
   assert.ok(prayer.includes('Jesus Christ'));
   verses.forEach((h) => assert.ok(prayer.includes('“' + h.text.trim() + '” (' + h.name + ' ' + h.c + ':' + h.v + ')'), 'verse quoted exactly'));
+
+  // Page wiring: consent, then Nano session, progress, cancel, and fallback. Questions stay on verse search.
+  const prompts = [];
+  const progressSnap = [];
+  const nanoWin = {
+    AbortController,
+    navigator: {},
+    fetch: async () => { throw new Error('offline'); },
+    LanguageModel: {
+      availability: async () => 'downloadable',
+      create: async (opts) => {
+        opts.monitor({
+          addEventListener(type, fn) {
+            assert.strictEqual(type, 'downloadprogress');
+            fn({ loaded: 0.5 });
+            progressSnap.push({
+              status: nanoPage.nodes.askStatus.textContent,
+              hidden: nanoPage.nodes.askProgress.hidden,
+              value: nanoPage.nodes.askProgress.value,
+            });
+          },
+        });
+        return {
+          destroy() {},
+          prompt: async (text) => { prompts.push(text); return 'ready'; },
+        };
+      },
+    },
+  };
+  const nanoPage = pageDom();
+  A.start(nanoWin, nanoPage.doc);
+  await settle();
+  assert.ok(nanoPage.nodes.askTier.innerHTML.includes('Gemini Nano'));
+  click(nanoPage.nodes.askEnable);
+  assert.strictEqual(nanoPage.nodes.askConsent.hidden, false);
+  assert.ok(nanoPage.nodes.askConsent.innerHTML.includes('Nothing downloads unless you choose Download'));
+  click(nanoPage.nodes.askYes);
+  await settle();
+  assert.deepStrictEqual(progressSnap, [{ status: 'Downloading the on-device model… 50%', hidden: false, value: 0.5 }]);
+  assert.strictEqual(nanoPage.nodes.askStatus.textContent, A.NANO_READY_TEXT);
+  assert.ok(nanoPage.nodes.askTier.innerHTML.includes(A.NANO_READY_TEXT));
+  assert.deepStrictEqual(prompts, [A.SMOKE_PROMPT]);
+  const previousFetch = global.fetch;
+  global.fetch = async () => { throw new Error('offline'); };
+  try {
+    nanoPage.nodes.askQ.value = 'what about forgiveness';
+    nanoPage.nodes.askForm.listeners.submit.forEach((fn) => fn({ preventDefault() {} }));
+    await settle();
+  } finally {
+    global.fetch = previousFetch;
+  }
+  assert.deepStrictEqual(prompts, [A.SMOKE_PROMPT], 'a question must not be sent to the on-device model');
+  assert.ok(nanoPage.nodes.askStatus.textContent.includes('offline'));
+
+  const cancelPrompts = [];
+  let cancelCreate = 0;
+  const cancelWin = {
+    AbortController,
+    navigator: {},
+    LanguageModel: {
+      availability: async () => 'downloading',
+      create: (opts) => {
+        cancelCreate += 1;
+        opts.monitor({ addEventListener(type, fn) { fn({ loaded: 0.4 }); } });
+        return new Promise((resolve, reject) => {
+          opts.signal.addEventListener('abort', () => {
+            const err = new Error('aborted');
+            err.name = 'AbortError';
+            reject(err);
+          });
+        });
+      },
+    },
+  };
+  const cancelPage = pageDom();
+  A.start(cancelWin, cancelPage.doc);
+  await settle();
+  click(cancelPage.nodes.askEnable);
+  click(cancelPage.nodes.askYes);
+  await settle();
+  assert.strictEqual(cancelCreate, 1);
+  assert.ok(cancelPage.nodes.askStatus.textContent.includes('40%'));
+  click(cancelPage.nodes.askCancel);
+  await settle();
+  assert.strictEqual(cancelPrompts.length, 0);
+  assert.ok(cancelPage.nodes.askStatus.textContent.includes('Download canceled'));
+  assert.ok(cancelPage.nodes.askTier.innerHTML.includes('Download canceled'));
+  assert.ok(cancelPage.nodes.askEnable, 'reader can choose on-device AI again after cancel');
+
+  let fallbackCreate = 0;
+  let fallbackChecks = 0;
+  const fallbackWin = {
+    AbortController,
+    navigator: {},
+    LanguageModel: {
+      availability: async () => { fallbackChecks += 1; return fallbackChecks === 1 ? 'available' : 'unavailable'; },
+      create: async () => { fallbackCreate += 1; },
+    },
+  };
+  const fallbackPage = pageDom();
+  A.start(fallbackWin, fallbackPage.doc);
+  await settle();
+  click(fallbackPage.nodes.askEnable);
+  assert.ok(fallbackPage.nodes.askYes.innerHTML.includes('Turn on') || fallbackPage.nodes.askConsent.innerHTML.includes('Turn on'));
+  click(fallbackPage.nodes.askYes);
+  await settle();
+  assert.strictEqual(fallbackCreate, 0);
+  assert.ok(fallbackPage.nodes.askTier.innerHTML.includes('not available right now'));
+  assert.ok(fallbackPage.nodes.askStatus.textContent.includes('Nothing you type leaves this device'));
+
+  let otherCreate = 0;
+  const otherWin = {
+    AbortController,
+    navigator: {
+      deviceMemory: 8,
+      gpu: { requestAdapter: async () => ({ limits: { maxBufferSize: 2 * 1024 ** 3, maxStorageBufferBindingSize: 2 * 1024 ** 3 }, features: new Set() }) },
+    },
+    LanguageModel: { availability: async () => 'unavailable', create: async () => { otherCreate += 1; } },
+  };
+  const otherPage = pageDom();
+  A.start(otherWin, otherPage.doc);
+  await settle();
+  assert.ok(otherPage.nodes.askTier.innerHTML.includes('Qwen3 4B'));
+  click(otherPage.nodes.askEnable);
+  click(otherPage.nodes.askYes);
+  await settle();
+  assert.strictEqual(otherCreate, 0);
+  assert.ok(otherPage.nodes.askTier.innerHTML.includes('not switched on in this preview yet'));
 
   console.log('ask preview tests passed', avail.length, 'books');
 })().catch((e) => { console.error(e); process.exit(1); });
