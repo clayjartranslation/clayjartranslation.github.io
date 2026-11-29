@@ -1,8 +1,10 @@
 /* Hidden preview: Ask and Prayer on this site's own verses (ask.html, not linked from the site).
-   Everything runs in the reader's browser. Nothing typed is sent to any server or cloud AI.
-   This step detects which on-device model tier the device could run and asks before any
-   download, but it does not download or run a model yet: answers come from verse search,
-   and the Prayer tab builds a prayer by quoting this site's verses exactly. */
+   Everything runs in the reader's browser. Nothing the reader types is sent to any server
+   or cloud AI. After the reader agrees, Gemini Nano (the browser's built-in Prompt API)
+   can create an on-device session, show download progress, and be canceled. A fixed smoke
+   prompt only checks that the session answers. It is not the reader's question, and it is
+   not used for answers or prayers yet. Other model tiers are not loaded. Ask still uses
+   verse search, and the Prayer tab quotes this site's verses exactly. */
 (function (root, factory) {
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -14,6 +16,9 @@
   var ENDING = 'by the blood of Jesus Christ and through His name we pray, amen.';
   var GB = 1024 * 1024 * 1024;
   var MB = 1024 * 1024;
+  // Fixed on-device check. Never built from anything the reader typed.
+  var SMOKE_PROMPT = 'Reply with the single word ready.';
+  var NANO_READY_TEXT = 'On-device AI ready';
 
   // Model tiers, best first. Sizes are approximate one-time downloads.
   var TIERS = {
@@ -42,16 +47,117 @@
     return 'qwen06b';
   }
 
+  function languageModelApi(env) {
+    env = env || {};
+    return env.LanguageModel || (env.ai && env.ai.languageModel) || null;
+  }
+
+  // Current Prompt API states, plus the older readily / after-download names detectTier already accepts.
+  function nanoCreateState(state) {
+    return state === 'available' || state === 'readily' || state === 'downloadable' || state === 'downloading' || state === 'after-download';
+  }
+
+  async function modelAvailability(LM) {
+    if (!LM) return '';
+    try {
+      if (typeof LM.availability === 'function') {
+        var a = await LM.availability();
+        return typeof a === 'string' ? a : '';
+      }
+      if (typeof LM.capabilities === 'function') {
+        var caps = await LM.capabilities();
+        return caps && typeof caps.available === 'string' ? caps.available : '';
+      }
+    } catch (e) { return ''; }
+    return '';
+  }
+
+  function destroySession(session) {
+    if (!session || typeof session.destroy !== 'function') return;
+    try { session.destroy(); } catch (e) { /* the session may already be gone */ }
+  }
+
+  function clamp01(n) {
+    if (typeof n !== 'number' || n !== n) return 0;
+    if (n < 0) return 0;
+    if (n > 1) return 1;
+    return n;
+  }
+
+  function isAbort(signal, err) {
+    if (signal && signal.aborted) return true;
+    return !!(err && err.name === 'AbortError');
+  }
+
+  function failNano(reason, state) {
+    return { ok: false, fallback: true, reason: reason, state: state || '' };
+  }
+
+  function nanoFallbackText(reason) {
+    if (reason === 'aborted') return 'Download canceled. Ask and Prayer use verse search.';
+    return 'The on-device AI helper is not available right now, so Ask and Prayer use verse search. Nothing you type leaves this device.';
+  }
+
+  // Create a Gemini Nano session only. The smoke prompt is SMOKE_PROMPT, never the reader's words.
+  // env: { LanguageModel, ai, signal, onState(state), onProgress(loaded 0..1) }.
+  async function prepareNanoSession(env) {
+    env = env || {};
+    var signal = env.signal;
+    if (signal && signal.aborted) return failNano('aborted');
+    var LM = languageModelApi(env);
+    if (!LM || typeof LM.create !== 'function') return failNano('missing');
+    var state = await modelAvailability(LM);
+    if (signal && signal.aborted) return failNano('aborted', state);
+    if (!nanoCreateState(state)) return failNano('unavailable', state || 'unavailable');
+    if (typeof env.onState === 'function') {
+      try { env.onState(state); } catch (e1) { /* the progress UI must not block the session */ }
+    }
+    var createOpts = {
+      monitor: function (m) {
+        if (!m || typeof m.addEventListener !== 'function') return;
+        m.addEventListener('downloadprogress', function (e) {
+          if (typeof env.onProgress !== 'function') return;
+          try { env.onProgress(clamp01(e && e.loaded)); } catch (e2) { /* ignore a display error */ }
+        });
+      },
+    };
+    if (signal) createOpts.signal = signal;
+    var session = null;
+    try {
+      session = await LM.create(createOpts);
+    } catch (e3) {
+      if (isAbort(signal, e3)) return failNano('aborted', state);
+      return failNano('create-failed', state);
+    }
+    if (signal && signal.aborted) {
+      destroySession(session);
+      return failNano('aborted', state);
+    }
+    if (!session || typeof session.prompt !== 'function') {
+      destroySession(session);
+      return failNano('create-failed', state);
+    }
+    var reply;
+    try {
+      reply = await session.prompt(SMOKE_PROMPT, signal ? { signal: signal } : undefined);
+    } catch (e4) {
+      destroySession(session);
+      if (isAbort(signal, e4)) return failNano('aborted', state);
+      return failNano('prompt-failed', state);
+    }
+    if (typeof reply !== 'string' || !reply.trim()) {
+      destroySession(session);
+      return failNano('empty', state);
+    }
+    return { ok: true, fallback: false, reason: '', state: state, reply: reply.trim(), session: session };
+  }
+
   // env: { LanguageModel, ai, gpu, deviceMemory, WebAssembly }. Never downloads anything.
   async function detectTier(env) {
     env = env || {};
-    var LM = env.LanguageModel || (env.ai && env.ai.languageModel);
+    var LM = languageModelApi(env);
     if (LM) {
-      var a = '';
-      try {
-        if (typeof LM.availability === 'function') a = await LM.availability();
-        else if (typeof LM.capabilities === 'function') a = (await LM.capabilities()).available;
-      } catch (e) { a = ''; }
+      var a = await modelAvailability(LM);
       if (a === 'available' || a === 'readily') return tier('nano', { ready: true, size: 'no download, already on this device' });
       if (a === 'downloadable' || a === 'downloading' || a === 'after-download') return tier('nano', { ready: false });
     }
@@ -141,8 +247,118 @@
     var detected = null;
     var consent = '';
     var corpus = null;
+    var nanoPhase = '';
+    var nanoAbort = null;
+    var nanoSession = null;
+    var nanoPct = -1;
 
     function status(t) { $('#askStatus').textContent = t; }
+
+    function endNano(phase) {
+      nanoPhase = phase;
+      nanoAbort = null;
+      if (phase === 'ready') status(NANO_READY_TEXT);
+      else if (phase === 'canceled') status(nanoFallbackText('aborted'));
+      else if (phase === 'fallback') status(nanoFallbackText());
+      else status('');
+      showTier();
+      // The consent or Cancel button is gone. Move focus to the tier note, which still has text.
+      var box = $('#askTier');
+      if (box && phase && box.setAttribute) {
+        box.setAttribute('tabindex', '-1');
+        if (box.focus) box.focus();
+      }
+    }
+
+    function showWorking() {
+      nanoPct = -1;
+      $('#askTier').innerHTML = '<p id="askWork">Starting the on-device model…</p>' +
+        '<progress class="ask-progress" id="askProgress" max="1" value="0" hidden aria-labelledby="askWork">0%</progress>' +
+        '<p class="ask-actions"><button class="btn ghost" type="button" id="askCancel">Cancel</button></p>';
+      $('#askCancel').addEventListener('click', function () {
+        if (nanoAbort) nanoAbort.abort();
+        status('Canceling the download…');
+      });
+      $('#askCancel').focus();
+    }
+
+    function showDownloadState(state) {
+      if (nanoPhase !== 'working') return;
+      var downloading = state === 'downloadable' || state === 'downloading' || state === 'after-download';
+      var bar = $('#askProgress');
+      var work = $('#askWork');
+      if (!downloading) {
+        if (bar) bar.hidden = true;
+        if (work) work.textContent = 'Checking the on-device model…';
+        status('Checking the on-device model…');
+        return;
+      }
+      if (bar) bar.hidden = false;
+      if (work) work.textContent = 'Downloading the on-device model…';
+      status('Downloading the on-device model…');
+    }
+
+    function showDownloadProgress(loaded) {
+      if (nanoPhase !== 'working') return;
+      var pct = Math.round(loaded * 100);
+      var bar = $('#askProgress');
+      var work = $('#askWork');
+      if (bar) {
+        bar.hidden = false;
+        bar.value = loaded;
+        bar.textContent = pct + '%';
+      }
+      var label = pct >= 100 ? 'Finishing the on-device model…' : 'Downloading the on-device model… ' + pct + '%';
+      if (work) work.textContent = label;
+      if (pct !== 100 && nanoPct >= 0 && pct - nanoPct < 5) return;
+      nanoPct = pct;
+      status(label);
+    }
+
+    // Called only from the consent "Download" / "Turn on" click, and only for the Nano tier.
+    function startNano() {
+      if (nanoPhase === 'working') return;
+      destroySession(nanoSession);
+      nanoSession = null;
+      if (typeof win.AbortController !== 'function') {
+        endNano('fallback');
+        return;
+      }
+      var controller;
+      try { controller = new win.AbortController(); } catch (e) {
+        endNano('fallback');
+        return;
+      }
+      nanoAbort = controller;
+      nanoPhase = 'working';
+      showWorking();
+      prepareNanoSession({
+        LanguageModel: win.LanguageModel,
+        ai: win.ai,
+        signal: controller.signal,
+        onState: showDownloadState,
+        onProgress: showDownloadProgress,
+      }).then(function (result) {
+        if (nanoAbort !== controller) return;
+        if (controller.signal.aborted || (result && result.reason === 'aborted')) {
+          destroySession(result && result.session);
+          nanoSession = null;
+          endNano('canceled');
+          return;
+        }
+        if (result && result.ok) {
+          nanoSession = result.session;
+          endNano('ready');
+          return;
+        }
+        nanoSession = null;
+        endNano('fallback');
+      }).catch(function () {
+        if (nanoAbort !== controller) return;
+        nanoSession = null;
+        endNano('fallback');
+      });
+    }
 
     async function getJSON(url) {
       var res = await fetch(url);
@@ -223,14 +439,18 @@
     }
 
     function showTier() {
+      if (nanoPhase === 'working') return;
       var t = detected;
       var box = $('#askTier');
-      if (t.id === 'search') {
-        box.innerHTML = '<p>This device can’t run the on-device AI helper, so Ask and Prayer use verse search. Everything still works offline.</p>';
+      if (t.id === 'search' || (t.id === 'nano' && nanoPhase === 'fallback')) {
+        var why = t.id === 'nano' ? nanoFallbackText() : 'This device can’t run the on-device AI helper, so Ask and Prayer use verse search. Everything still works offline.';
+        box.innerHTML = '<p>' + esc(why) + '</p>';
         return;
       }
       var line = '<p>This device could run <strong>' + esc(t.name) + '</strong> (' + esc(t.engine) + '). Download: ' + esc(t.size) + '.</p>';
-      if (consent === 'yes') line += '<p class="ask-note">Thank you. The on-device model is not switched on in this preview yet, so nothing was downloaded. Answers use verse search for now.</p>';
+      if (t.id === 'nano' && nanoPhase === 'ready') line += '<p class="ask-note"><strong>' + esc(NANO_READY_TEXT) + '.</strong> It stays on this device. In this preview, Ask and Prayer still use verse search.</p>';
+      else if (t.id === 'nano' && nanoPhase === 'canceled') line += '<p class="ask-note">' + esc(nanoFallbackText('aborted')) + '</p><p><button class="btn" type="button" id="askEnable">Use on-device AI…</button></p>';
+      else if (consent === 'yes') line += '<p class="ask-note">Thank you. The on-device model is not switched on in this preview yet, so nothing was downloaded. Answers use verse search for now.</p>';
       else if (consent === 'no') line += '<p class="ask-note">No problem. Nothing was downloaded. Ask and Prayer use verse search.</p>';
       else line += '<p><button class="btn" type="button" id="askEnable">Use on-device AI…</button></p>';
       box.innerHTML = line;
@@ -247,7 +467,12 @@
         '<p class="ask-actions"><button class="btn" type="button" id="askYes">' + (t.ready ? 'Turn on' : 'Download') + '</button> <button class="btn ghost" type="button" id="askNo">Not now</button></p>';
       box.hidden = false;
       $('#askYes').focus();
-      $('#askYes').addEventListener('click', function () { consent = 'yes'; box.hidden = true; showTier(); });
+      $('#askYes').addEventListener('click', function () {
+        consent = 'yes';
+        box.hidden = true;
+        if (detected && detected.id === 'nano') startNano();
+        else showTier();
+      });
       $('#askNo').addEventListener('click', function () { consent = 'no'; box.hidden = true; showTier(); });
     }
 
@@ -276,8 +501,12 @@
   return {
     ENDING: ENDING,
     TIERS: TIERS,
+    SMOKE_PROMPT: SMOKE_PROMPT,
+    NANO_READY_TEXT: NANO_READY_TEXT,
     pickGpuTier: pickGpuTier,
     detectTier: detectTier,
+    prepareNanoSession: prepareNanoSession,
+    nanoFallbackText: nanoFallbackText,
     contentTerms: contentTerms,
     findVerses: findVerses,
     buildPrayer: buildPrayer,
