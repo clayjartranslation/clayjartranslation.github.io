@@ -20,6 +20,7 @@ jobs:
       - name: Run project tests
         run: |
           node tests/devotional-email.test.js
+          node tests/regional-days.test.js
           node tests/bible-in-a-year-email.test.js
           python3 tools/validate-bible-in-a-year.py .
           node tests/bible-in-a-year.test.js

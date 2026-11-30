@@ -481,6 +481,90 @@ function mockRequest(handlers) {
   assert.match(r.logs.join('\n'), /Nothing is sent/);
   assert.ok(r.logs.join('\n').includes(entry.verseText));
 
+  r = await quiet({
+    EVENT_NAME: 'schedule',
+    PREVIEW_DATES: '2027-07-01,2027-01-26,2026-12-30',
+    BREVO_API_KEY: 'secret-key',
+    BREVO_LIST_ID: '3',
+    BREVO_SENDER_EMAIL: 'news@example.com',
+  });
+  assert.strictEqual(r.code, 0);
+  assert.match(r.logs.join('\n'), /Preview \(no email is sent\)/);
+  assert.match(r.logs.join('\n'), /Canada Day/);
+  assert.match(r.logs.join('\n'), /Republic Day/);
+  assert.match(r.logs.join('\n'), /Rizal Day/);
+  assert.ok(!r.logs.join('\n').includes('secret-key'), 'preview must not print the API key');
+
+  let drySendCalls = 0;
+  r = await quiet({
+    EVENT_NAME: 'schedule',
+    DRY_RUN: 'true',
+    NOW: '2027-07-01T12:05:00Z',
+    BREVO_API_KEY: 'secret-key',
+    BREVO_LIST_ID: '3',
+    BREVO_SENDER_EMAIL: 'news@example.com',
+  }, {
+    request: mockRequest({
+      'POST': async (key, method, url, body) => {
+        if (url.startsWith('/contacts/attributes/')) return { ok: true, status: 201, json: {}, text: '' };
+        drySendCalls += 1;
+        throw new Error('dry run must not send ' + url);
+      },
+      'GET': async (key, method, url) => {
+        if (url.startsWith('/contacts?')) return { ok: true, status: 200, json: { contacts: [
+          { email: 'toronto@example.com', attributes: { TIMEZONE: 'America/Toronto' } },
+          { email: 'ny@example.com', attributes: { TIMEZONE: 'America/New_York' } },
+        ] }, text: '' };
+        if (url.startsWith('/smtp/blockedContacts')) return { ok: true, status: 200, json: { contacts: [] }, text: '' };
+        throw new Error('unexpected GET ' + url);
+      },
+    }),
+  });
+  assert.strictEqual(r.code, 0);
+  assert.strictEqual(drySendCalls, 0, 'dry run must not call the send API');
+  assert.match(r.logs.join('\n'), /Nothing is sent/i);
+  assert.match(r.logs.join('\n'), /Canada Day/);
+  assert.match(r.logs.join('\n'), /Blessed Is the Nation/);
+
+  const posted = [];
+  r = await quiet({
+    EVENT_NAME: 'schedule',
+    NOW: '2027-07-01T12:05:00Z',
+    BREVO_API_KEY: 'secret-key',
+    BREVO_LIST_ID: '3',
+    BREVO_SENDER_EMAIL: 'news@example.com',
+  }, {
+    request: mockRequest({
+      'POST': async (key, method, url, body) => {
+        posted.push({ url, body });
+        if (url === '/smtp/email') return { ok: true, status: 201, json: {}, text: '' };
+        if (url.startsWith('/contacts/attributes/')) return { ok: true, status: 201, json: {}, text: '' };
+        if (url === '/contacts/batch') return { ok: true, status: 204, json: {}, text: '' };
+        return { ok: true, status: 201, json: {}, text: '' };
+      },
+      'GET': async (key, method, url) => {
+        if (url.startsWith('/contacts?')) return { ok: true, status: 200, json: { contacts: [
+          { email: 'toronto@example.com', attributes: { TIMEZONE: 'America/Toronto' } },
+          { email: 'ny@example.com', attributes: { TIMEZONE: 'America/New_York' } },
+        ] }, text: '' };
+        if (url.startsWith('/smtp/blockedContacts')) return { ok: true, status: 200, json: { contacts: [] }, text: '' };
+        throw new Error('unexpected GET ' + url);
+      },
+    }),
+  });
+  assert.strictEqual(r.code, 0);
+  const smtp = posted.filter((c) => c.url === '/smtp/email');
+  assert.strictEqual(smtp.length, 1, 'only the Canadian group has a devotional on July 1');
+  const versions = smtp[0].body.messageVersions || [];
+  const tos = versions.flatMap((v) => (v.to || []).map((x) => x.email));
+  assert.deepStrictEqual(tos, ['toronto@example.com']);
+  assert.match(smtp[0].body.subject, /Canada Day/);
+  assert.ok((smtp[0].body.textContent || '').includes('Blessed Is the Nation'));
+  assert.ok((smtp[0].body.textContent || '').includes('Blessed is the nation whose God is Yahweh'));
+  assert.match(r.logs.join('\n'), /Using the Canada Day devotional for Canada/);
+  assert.match(r.logs.join('\n'), /No devotional is written for 07-01.*America\/New_York/);
+  assert.ok(!r.logs.join('\n').includes('secret-key'));
+
   console.log('devotional email tests passed');
 })().catch((err) => {
   console.error(err);
