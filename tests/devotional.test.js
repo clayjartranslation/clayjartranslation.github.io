@@ -19,6 +19,7 @@ function requiredDates() {
   for (let d = 13; d <= 30; d++) out.push('11-' + String(d).padStart(2, '0'));
   for (let d = 1; d <= 31; d++) out.push('12-' + String(d).padStart(2, '0'));
   for (let d = 1; d <= 31; d++) out.push('01-' + String(d).padStart(2, '0'));
+  for (let d = 1; d <= 28; d++) out.push('02-' + String(d).padStart(2, '0'));
   return out;
 }
 requiredDates().forEach((d) => {
@@ -72,9 +73,11 @@ assert.strictEqual(pick(2026, 11, 13, '13-40').invalidRequest, true);
 assert.strictEqual(pick(2026, 11, 13, '03-01').invalidRequest, true);
 assert.strictEqual(pick(2026, 11, 13, '03-01').entry.date, '11-13');
 assert.strictEqual(pick(2026, 1, 1, null).entry.date, '01-01');
-assert.strictEqual(pick(2026, 3, 1, null).entry.date, '01-31');
-assert.strictEqual(pick(2026, 7, 1, null).entry.date, '11-13');
+assert.strictEqual(pick(2026, 3, 1, null).entry.date, '02-28');
+assert.strictEqual(pick(2026, 7, 1, null).entry.date, '02-28');
 assert.strictEqual(pick(2026, 12, 15, null).entry.date, '12-15');
+assert.strictEqual(pick(2027, 2, 10, null).entry.date, '02-10');
+assert.strictEqual(pick(2027, 2, 15, null).entry.date, '02-15');
 assert.strictEqual(pick(2028, 2, 29, null).mode, 'nearest');
 
 const html = fs.readFileSync(path.join(root, 'devotional.html'), 'utf8');
