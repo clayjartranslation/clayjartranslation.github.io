@@ -150,11 +150,11 @@ The list number and the sender email may instead be stored as repository **varia
 
 You do not tap anything.
 
-GitHub starts a job at the top of every hour, with extra runs around 4–6 AM Eastern. The script emails only confirmed subscribers whose local time is 4:00 AM or later and who have not already received that local date’s reading. The reading itself is the one for the reader’s local date. If a time zone is missing or invalid, America/New_York is used.
+GitHub starts a job at the top of every hour, with extra runs around 4–6 AM Eastern. The script emails only confirmed subscribers whose local time is 4:00 AM or later and who have not already received that local date’s reading. The reading itself is the one for the reader’s local date. If a subscriber’s time zone belongs to Canada, the United Kingdom, Australia, the Philippines, Nigeria, India, Mexico, or Brazil, and that local date is one of that country’s national patriotic days (independence, national day, remembrance, flag day, or republic day), the email uses that country’s patriotic devotional instead of the ordinary daily one. The website calendar stays on the ordinary daily reading. Christian holidays such as Christmas and Easter keep the daily devotional. United States subscribers are unchanged. Time zones that are not in those eight countries default to the ordinary daily reading. If a time zone is missing or invalid, America/New_York is used.
 
 Unsubscribed or blocklisted addresses are skipped. Each email has an unsubscribe link to this site’s unsubscribe page, and Brevo adds a List-Unsubscribe header so Gmail, Yahoo, and Outlook can show their own Unsubscribe control.
 
-If that day’s reading is not in `data/devotionals.json` yet, the job stops without emailing. It does not send a different day in its place.
+If that day’s ordinary reading is not in `data/devotionals.json` yet, groups that are not receiving a regional patriotic devotional are skipped. The job does not send a different ordinary day in its place. A subscriber in one of the eight countries may still be emailed a patriotic devotional on that country’s national day, even when there is no ordinary daily reading for the date.
 
 If the Brevo secrets are missing, the job stops without failing. That is normal until step 7 is done.
 

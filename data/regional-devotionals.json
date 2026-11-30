@@ -1,0 +1,576 @@
+{
+  "notice": "Devotionals © 2026 Jose Santiago, licensed CC BY-NC-SA 4.0",
+  "purpose": "Email-only regional patriotic devotionals. The website calendar stays on the ordinary daily reading. On a subscriber's national day, the daily email may send this entry instead, unless the date is a Christian holiday.",
+  "countries": {
+    "CA": {
+      "name": "Canada",
+      "timeZones": [
+        "America/St_Johns",
+        "America/Halifax",
+        "America/Glace_Bay",
+        "America/Moncton",
+        "America/Goose_Bay",
+        "America/Blanc-Sablon",
+        "America/Toronto",
+        "America/Iqaluit",
+        "America/Atikokan",
+        "America/Winnipeg",
+        "America/Resolute",
+        "America/Rankin_Inlet",
+        "America/Regina",
+        "America/Swift_Current",
+        "America/Edmonton",
+        "America/Cambridge_Bay",
+        "America/Inuvik",
+        "America/Vancouver",
+        "America/Creston",
+        "America/Dawson_Creek",
+        "America/Fort_Nelson",
+        "America/Whitehorse",
+        "America/Dawson",
+        "America/Coral_Harbour",
+        "America/Montreal",
+        "America/Nipigon",
+        "America/Pangnirtung",
+        "America/Rainy_River",
+        "America/Thunder_Bay",
+        "America/Yellowknife",
+        "Canada/Atlantic",
+        "Canada/Central",
+        "Canada/Eastern",
+        "Canada/Mountain",
+        "Canada/Newfoundland",
+        "Canada/Pacific",
+        "Canada/Saskatchewan",
+        "Canada/Yukon"
+      ]
+    },
+    "GB": {
+      "name": "United Kingdom",
+      "timeZones": [
+        "Europe/London",
+        "Europe/Belfast",
+        "Europe/Guernsey",
+        "Europe/Isle_of_Man",
+        "Europe/Jersey",
+        "GB",
+        "GB-Eire"
+      ]
+    },
+    "AU": {
+      "name": "Australia",
+      "timeZones": [
+        "Australia/Lord_Howe",
+        "Antarctica/Macquarie",
+        "Australia/Hobart",
+        "Australia/Melbourne",
+        "Australia/Sydney",
+        "Australia/Broken_Hill",
+        "Australia/Brisbane",
+        "Australia/Lindeman",
+        "Australia/Adelaide",
+        "Australia/Darwin",
+        "Australia/Perth",
+        "Australia/Eucla",
+        "Australia/ACT",
+        "Australia/Canberra",
+        "Australia/Currie",
+        "Australia/LHI",
+        "Australia/NSW",
+        "Australia/North",
+        "Australia/Queensland",
+        "Australia/South",
+        "Australia/Tasmania",
+        "Australia/Victoria",
+        "Australia/West",
+        "Australia/Yancowinna"
+      ]
+    },
+    "PH": {
+      "name": "Philippines",
+      "timeZones": [
+        "Asia/Manila"
+      ]
+    },
+    "NG": {
+      "name": "Nigeria",
+      "timeZones": [
+        "Africa/Lagos"
+      ]
+    },
+    "IN": {
+      "name": "India",
+      "timeZones": [
+        "Asia/Kolkata",
+        "Asia/Calcutta"
+      ]
+    },
+    "MX": {
+      "name": "Mexico",
+      "timeZones": [
+        "America/Mexico_City",
+        "America/Cancun",
+        "America/Merida",
+        "America/Monterrey",
+        "America/Matamoros",
+        "America/Chihuahua",
+        "America/Ciudad_Juarez",
+        "America/Ojinaga",
+        "America/Mazatlan",
+        "America/Bahia_Banderas",
+        "America/Hermosillo",
+        "America/Tijuana",
+        "America/Ensenada",
+        "America/Santa_Isabel",
+        "Mexico/BajaNorte",
+        "Mexico/BajaSur",
+        "Mexico/General"
+      ]
+    },
+    "BR": {
+      "name": "Brazil",
+      "timeZones": [
+        "America/Noronha",
+        "America/Belem",
+        "America/Fortaleza",
+        "America/Recife",
+        "America/Araguaina",
+        "America/Maceio",
+        "America/Bahia",
+        "America/Sao_Paulo",
+        "America/Campo_Grande",
+        "America/Cuiaba",
+        "America/Santarem",
+        "America/Porto_Velho",
+        "America/Boa_Vista",
+        "America/Manaus",
+        "America/Eirunepe",
+        "America/Rio_Branco",
+        "America/Porto_Acre",
+        "Brazil/Acre",
+        "Brazil/DeNoronha",
+        "Brazil/East",
+        "Brazil/West"
+      ]
+    }
+  },
+  "devotionals": [
+    {
+      "id": "ph-rizal-day",
+      "country": "PH",
+      "name": "Rizal Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 12,
+        "day": 30
+      },
+      "title": "He Came to Serve",
+      "book": "mark",
+      "chapter": 10,
+      "verse": 45,
+      "reflection": "Rizal Day remembers a writer who loved his people enough to spend his life for them, and who died at the end of 1896 with that love still unfinished in the world. In many homes the day is quiet. A flag is raised. A name is spoken. The story is of a person who used the gifts he had, and who paid a price. It is right to remember such a life with gratitude, and without turning the day into an argument.\n\nJesus Christ gives the day a deeper center. Mark records His own words: \"For the Son of Man himself did not come to be served but to serve, and to give his life as a ransom for many.\" The Son of Man did not arrive to collect honor. He came to serve. He came to give His life. A ransom is a price paid to set someone free, and Jesus says that this is why He came, and that He did it for many. No national hero, however brave or beloved, can carry that weight. Rizal's courage can point us toward self-giving. It cannot redeem us. Only Jesus can.\n\nSo the day does not ask you to pretend that one country's story is the whole story, or that a martyr's death is the same as the cross. It asks you to remember that love costs something, and then to look at the One whose cost was enough. The Son of Man served first. He gave His life as a ransom for many, including you. That is a freedom no firing squad and no flag can finally secure.\n\nYou may live far from the park where his name is read, or you may walk past his monument on your way to work. Either way, you can treat this date as a call to serve the people in front of you, and to trust the Savior who served you first. Thank God for every life that spent itself for others. Then come back to Jesus, who did not come to be served but to serve, and who still gives His life for many.",
+      "prayer": "Lord Jesus, on this Rizal Day I thank You that You did not come to be served but to serve, and to give Your life as a ransom for many. Thank You for every person who has loved their neighbors at a cost, and for the people of the Philippines, whose story this day remembers. I confess that I often want to be served, and that I treat love as something I will get to later. Forgive me. Teach me to serve the people in front of me. Comfort those who still carry grief, and keep this nation in Your care. Be the ransom I cannot pay, and the freedom I cannot earn. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Mark 10:45",
+      "verseText": "For the Son of Man himself did not come to be served but to serve, and to give his life as a ransom{j} for many.”"
+    },
+    {
+      "id": "ng-armed-forces",
+      "country": "NG",
+      "name": "Armed Forces Remembrance Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 1,
+        "day": 15
+      },
+      "title": "We Are the Lord’s",
+      "book": "romans",
+      "chapter": 14,
+      "verse": 8,
+      "reflection": "Armed Forces Remembrance Day in Nigeria is a day for the living and the dead together. It honors those who serve now, and those who have fallen in older wars and in harder years closer to home. Wreaths are laid. Names are kept. Families come with pride and with a quiet that is not the same as peace. The day is not a debate about policy. It is a pause for people who have carried a public burden, and for those who wait at home.\n\nPaul's word is larger than any one country's service, and it is steady enough to stand on this day: \"If we live, we live to the Lord, and if we die, we die to the Lord. Whether we live, then, or whether we die, we are the Lord's.\" Life and death both belong to Jesus Christ. The soldier and the civilian, the one who came home and the one who did not, are not finally measured by a uniform. They are the Lord's, if they are His, in life and in death. That does not make war holy. It does not ask you to pretend that every cause was clean. It says that no one's life is outside His claim, and no one's death is outside His reach.\n\nThis is a mercy for a remembrance day. Some grief has a public ceremony. Some grief sits in a room with a photograph. Paul's sentence can enter both rooms. We live to the Lord. We die to the Lord. We are the Lord's. Jesus Christ is not far from the parade ground or the grave. He Himself lived and died, and He rose, so that those who are His would be His on both sides of death.\n\nIf this day is yours by birth or by love for Nigeria, keep it with honor and with humility. Thank God for courage given in danger. Pray for those who still serve, and for those who still mourn. Then rest the living and the dead in the only hands that can hold both: the Lord Jesus, to whom we live, and to whom we die.",
+      "prayer": "Lord Jesus, on this Armed Forces Remembrance Day I thank You that if we live, we live to You, and if we die, we die to You, and that we are Yours. I remember Nigeria today, those who serve, and those who have fallen. Comfort the families who still wait and the ones who already know the cost. Guard the living. Hold the dead in Your mercy. Forgive me when I treat life as my own possession, or death as a subject I can manage without You. Teach me to live to You in ordinary hours, and to trust You with every life I cannot save. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Romans 14:8",
+      "verseText": "If we live, we live to the Lord, and if we die, we die to the Lord. Whether we live, then, or whether we die, we are the Lord’s."
+    },
+    {
+      "id": "ph-republic-day",
+      "country": "PH",
+      "name": "First Philippine Republic Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 1,
+        "day": 23
+      },
+      "title": "Righteousness Lifts a Nation",
+      "book": "proverbs",
+      "chapter": 14,
+      "verse": 34,
+      "reflection": "First Philippine Republic Day remembers a beginning. On this date in 1899 a republic was inaugurated at Malolos, and a people tried to give their common life a public shape. The day is not only about a ceremony in the past. It is about the hope that a nation can be more than a collection of private interests. That hope is still worth praying for, and it is still too heavy for any one government to carry alone.\n\nProverbs speaks with a plainness that can bless a republic without flattering it: \"Righteousness lifts a nation high, but sin is a disgrace to any people.\" The lifting does not come first from ceremony, or from the beauty of a constitution, or from the pride of being first. It comes from righteousness, from a public and private life that is straight before God. The second half of the verse is just as honest. Sin is a disgrace to any people. No nation is excused by its story. No people is so young or so old that wrong becomes merely a policy disagreement.\n\nJesus Christ is the righteousness this proverb points toward. He is the One who fulfilled all righteousness, and who took the disgrace of our sin on the cross. A republic can write good laws. It cannot make a people new. The church does not replace a nation's civic life, but it does have a word for it: a people is lifted when it walks in what is right, and a people is healed only in the Savior who is right for us. He does not belong to one flag. He can still be the hope of this one.\n\nIf this day is part of your story, keep it with gratitude and with a clear head. Thank God for every just beginning. Pray for the Philippines, for those who write and keep laws, and for ordinary neighbors who must live with the results. Then ask for the righteousness that lifts a nation, and for the Lord Jesus who can lift a people higher than shame.",
+      "prayer": "Lord Jesus, on this First Philippine Republic Day I thank You that righteousness lifts a nation high, and I confess that sin is a disgrace to any people, including me. Thank You that You are the righteousness we cannot invent, and that You have borne our shame. I pray for the Philippines, for those who govern, and for those who only want a fair and peaceful life. Keep this people from pride and from despair. Teach me to love what is right in small places, where no one is watching. Lift this nation, not by empty praise, but by Your own straight and merciful rule. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Proverbs 14:34",
+      "verseText": "Righteousness lifts a nation high,\nbut sin is a disgrace to any people."
+    },
+    {
+      "id": "in-republic-day",
+      "country": "IN",
+      "name": "Republic Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 1,
+        "day": 26
+      },
+      "title": "Yahweh Is Our Lawgiver",
+      "book": "isaiah",
+      "chapter": 33,
+      "verse": 22,
+      "reflection": "Republic Day in India remembers January 26, 1950, when the Constitution took effect and the country stood as a republic under a public law. The parades are bright, and the feeling in many streets is proud and festive. Under the display is a simpler claim: a people will be governed by law, not by the raw will of whoever is strongest. That is a gift worth giving thanks for, and a burden no written document can finally bear alone.\n\nIsaiah says where law and rescue finally meet: \"For Yahweh is our judge, Yahweh is our lawgiver, Yahweh is our king; he will save us.\" Judge, lawgiver, and king are not spread across a committee in this verse. They belong to Yahweh Himself. He does not only give a rule. He saves. A republic can honor a constitution, and it should keep its promises. It cannot become the savior of its people. The prophet will not let us confuse a good civic order with the rule of God.\n\nJesus Christ is that Judge, Lawgiver, and King in person. He did not rewrite a nation's charter and then leave. He came under the law, kept it, and saved us by His own life and death and rising. On a republic's holiday, the church can love the good of public justice and still say a larger sentence: Yahweh is our king; He will save us. The people of India, like the people of every country, need that salvation more than they need a perfect ceremony.\n\nIf this day is yours, keep it with respect for the law that guards your neighbors, and with a bowed head before the Lawgiver who can also save. Pray for India, for those who interpret and apply the law, and for those who have not yet found justice. Then rest in Jesus Christ, the King who will save us.",
+      "prayer": "Lord Jesus, on this Republic Day I thank You that Yahweh is our judge, our lawgiver, and our king, and that He will save us. Thank You for every just law that protects a neighbor, and thank You that You Yourself have come as King and Savior. I pray for India today, for those who keep the Constitution, and for those who still wait for fairness. Forgive me when I want a rule for others and mercy only for myself. Be the Judge I can trust, the Lawgiver I can obey, and the King who saves. Rule in this nation and in my own heart. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Isaiah 33:22",
+      "verseText": "For Yahweh is our judge,\nYahweh is our lawgiver,\nYahweh is our king;\nhe will save us.{h}"
+    },
+    {
+      "id": "mx-constitution-day",
+      "country": "MX",
+      "name": "Constitution Day",
+      "rule": {
+        "kind": "nthWeekday",
+        "month": 2,
+        "weekday": 1,
+        "nth": 1
+      },
+      "title": "What Yahweh Requires",
+      "book": "micah",
+      "chapter": 6,
+      "verse": 8,
+      "reflection": "Constitution Day in Mexico is kept on the first Monday of February, in honor of the Constitution that was proclaimed on February 5, 1917. It is a civic day about a public rule of life, about courts and rights and the hope that power will answer to something larger than itself. Many will have the Monday off. The day can pass like any long weekend, or it can become a moment to ask what a people is actually for.\n\nMicah has already answered that question in words that do not belong to one country only: \"He has shown you, human being, what is good; what does Yahweh require of you except to act justly, to cherish loyal love, and to live humbly with your God?\" The requirement is not hidden. Act justly. Cherish loyal love. Live humbly with your God. A constitution can protect these goods, or fail them. It cannot invent them. They come from Yahweh, who has already shown us what is good.\n\nJesus Christ is the One who fulfilled this requirement, and who still teaches His people to walk in it. He acted justly. He cherished loyal love all the way to the cross. He lived humbly with the Father, even when humility looked like weakness. A national holiday about law can turn, in His presence, into a personal and public prayer: make us a people who do what God has already shown us. Mexico, like every nation, needs just courts. It also needs the Savior who can make just people.\n\nIf this Monday is yours, use some of its quiet for that prayer. Thank God for every law that restrains harm and honors the weak. Pray for Mexico, for those who interpret the Constitution, and for those who have not yet been treated justly. Then walk humbly with your God, in the company of Jesus Christ, who has shown you what is good.",
+      "prayer": "Lord Jesus, on this Constitution Day I thank You that Yahweh has shown us what is good, and that He requires us to act justly, to cherish loyal love, and to live humbly with Him. Thank You that You have walked this way perfectly, and that You can lead us in it. I pray for Mexico, for those who keep the Constitution, and for those who still wait for justice. Forgive me when I love the idea of justice more than I love my neighbor. Make me humble, loyal, and fair in the places I actually live. Hold this nation in Your care. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Micah 6:8",
+      "verseText": "He has shown you, human being,{e} what is good;\nwhat does Yahweh require of you\nexcept to act justly, to cherish loyal love,{f}\nand to live humbly{g} with your God?"
+    },
+    {
+      "id": "ca-flag-day",
+      "country": "CA",
+      "name": "National Flag of Canada Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 2,
+        "day": 15
+      },
+      "title": "A Banner for the Peoples",
+      "book": "isaiah",
+      "chapter": 11,
+      "verse": 10,
+      "reflection": "National Flag of Canada Day marks February 15, 1965, when the red-and-white Maple Leaf was raised as the flag of the country. You may see it on a porch, on a public building, or on a jacket in the cold. A flag is a sign that a people belongs together. It is also only a sign. It cannot do the gathering it points to, and it cannot give the rest a nation is always trying to find.\n\nIsaiah looks toward a different banner: \"And it shall come to pass in that day that the root of Jesse, who stands for a banner of the peoples—to him the nations shall seek, and his place of rest shall be glorious.\" The banner in this verse is a person, the root of Jesse, the promised king from David's line. The nations come to Him. The rest they seek is found in His presence, and that rest is glorious. Canada's flag can mark a home on the earth. It cannot be this banner.\n\nJesus Christ is the root of Jesse. He stands for a banner of the peoples, not of one people only. To Him the nations shall seek, including this one. On a day for a national flag, the church can love its country's sign without confusing it with the Savior. Raise the Maple Leaf with ordinary gratitude, if that is your custom. Then seek the One whose place of rest is glorious. He is not in competition with a civil flag. He is the King the flag cannot be.\n\nIf you live under that flag, or love someone who does, keep the day gently. Thank God for a peaceful civic sign, and for neighbors who share it. Pray for Canada, for unity that does not crush, and for a welcome that is more than a slogan. Then set your hope on Jesus Christ, the banner of the peoples, and rest in Him.",
+      "prayer": "Lord Jesus, on this National Flag of Canada Day I thank You that You are the root of Jesse, the banner of the peoples, and that to You the nations shall seek. Thank You that Your place of rest is glorious, and that You welcome people from this country and from every other. I pray for Canada today, for those who live under this flag, and for those who feel outside its warmth. Forgive me when I give a sign the trust that belongs only to You. Gather us to Yourself. Give this nation peace, and give me a place in Your rest. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Isaiah 11:10",
+      "verseText": "And it shall come to pass in that day that the root of Jesse, who stands for a banner of the peoples—to him the nations shall seek, and his place of rest shall be glorious.{e}"
+    },
+    {
+      "id": "mx-flag-day",
+      "country": "MX",
+      "name": "Flag Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 2,
+        "day": 24
+      },
+      "title": "A Banner Because of the Truth",
+      "book": "psalms",
+      "chapter": 60,
+      "verse": 4,
+      "reflection": "Flag Day in Mexico honors the national flag as a sign of independence, unity, and belonging. The colors are familiar from schools, plazas, and doorways. A flag can gather a crowd and steady a person's sense of home. It can also be used as if the sign itself were the truth. This day is a good day to love a civic symbol without asking it to save you.\n\nThe psalm speaks of a different kind of banner: \"You have given a banner to those who fear you, to be raised up because of the truth.\" The banner is a gift from God, given to those who fear Him. It is raised because of the truth, not because of a mood, and not because a people needs to feel large. Fear of Yahweh here is not a cringe. It is a reverent trust. The truth is the reason the banner goes up.\n\nJesus Christ is that truth, and He is the One in whom God has given a banner to those who fear Him. He said that He is the truth, and He was raised up on the cross and raised up from the dead. A national flag may be raised in honor, and it can be right to stand for it with respect. It is not the banner this psalm means. The church in Mexico can keep Flag Day with affection for its country and with a clearer loyalty to the truth in Jesus.\n\nIf you see the flag today, let it remind you of neighbors who share your civic home. Then raise, in your heart, the banner given because of the truth. Pray for Mexico, for unity that is honest, and for a fear of God that makes people brave and gentle at the same time. You have been given a better sign than cloth: the Lord Jesus, raised up because of the truth.",
+      "prayer": "Lord Jesus, on this Flag Day I thank You that God has given a banner to those who fear Him, to be raised up because of the truth. Thank You that You are the truth, and that You were raised up for us. I pray for Mexico, for those who honor this flag, and for those who need a deeper belonging than a symbol can give. Forgive me when I raise my own name, or my country's name, above Yours. Teach me to fear You with trust, and to love my neighbors without making a flag into a savior. Hold this nation in the truth. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Psalms 60:4",
+      "verseText": "You have given a banner to those who fear you,\nto be raised up because of the truth.{d}\nSelah"
+    },
+    {
+      "id": "ca-vimy-ridge",
+      "country": "CA",
+      "name": "Vimy Ridge Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 4,
+        "day": 9
+      },
+      "title": "By This We Know Love",
+      "book": "1-john",
+      "chapter": 3,
+      "verse": 16,
+      "reflection": "Vimy Ridge Day remembers April 9, 1917, and the Canadian soldiers who fought and died on that ridge in France. The ground is still marked. The names are still cut in stone. For many families the date is not an abstraction. It is a grandfather, a great-uncle, a young man who did not come home. The day is for honor and for grief together, and it does not need to be turned into a boast.\n\nJohn tells us how love is known: \"By this we have come to know love, that he laid down his life for us; and we ought to lay down our lives for the brothers.\" The first movement is not our courage. It is His. Jesus Christ laid down His life for us. That is how we have come to know love. Only then does the verse turn toward us: we ought to lay down our lives for the brothers. A war memorial can show a costly laying down of life. It cannot, by itself, teach us what love is. Love is known at the cross.\n\nThis does not make a battlefield into a sacrament, and it does not ask you to say that every motive in 1917 was pure. It lets you honor people who gave themselves for others, and then it takes you to the greater giving. Jesus laid down His life for us. The soldiers of Vimy are not improved by being compared to Him. We are helped when their costly service reminds us that love is not a feeling only, and when we look at the One whose laying down of life actually saves.\n\nIf you keep this day, say the names you know. Pray for Canada, for the peace those soldiers did not live to see, and for people who still live with war's long shadow. Then learn love where John points you: at Jesus Christ, who laid down His life for us, and who now teaches us to give ourselves for one another.",
+      "prayer": "Lord Jesus, on this Vimy Ridge Day I thank You that we have come to know love by this, that You laid down Your life for us. Thank You for every person who has given themselves for others, and for the Canadians remembered on this date. Comfort the families who still feel the loss, and teach the living to be peacemakers. Forgive me when I treat love as a sentiment and not as a laying down of my life in small, faithful ways. Show me how to give myself for my brothers and sisters. Hold the dead in Your mercy, and hold this country in Your peace. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "1 John 3:16",
+      "verseText": "By this we have come to know love, that he laid down his life for us; and we ought to lay down our lives for the brothers."
+    },
+    {
+      "id": "ph-day-of-valor",
+      "country": "PH",
+      "name": "Day of Valor",
+      "rule": {
+        "kind": "fixed",
+        "month": 4,
+        "day": 9
+      },
+      "title": "Be Strong and Courageous",
+      "book": "joshua",
+      "chapter": 1,
+      "verse": 9,
+      "reflection": "The Day of Valor, Araw ng Kagitingan, remembers the Filipino and Allied defenders who suffered and stood in 1942, especially at Bataan. It is a day for bravery under pressure, and for the cost that bravery can exact. Many who keep the date do so with a mixture of pride and sorrow. The name of the day is valor, not victory only. That honesty is part of its dignity.\n\nThe word God spoke to Joshua is a good word for a day of courage: \"Have I not commanded you? Be strong and courageous. Do not be terrified or dismayed, for Yahweh your God is with you wherever you go.\" Strength and courage are commanded, but they are not commanded in a vacuum. The reason comes at the end. Yahweh your God is with you wherever you go. Courage here is not a personality type. It is a response to a presence. You can be brave because you are not abandoned.\n\nJesus Christ is God with us, wherever we go. He walked into danger. He was not spared dismay, and He was not finally defeated by it. On a day that honors defenders, the church can honor their valor and still point to a deeper company. The command to be strong is not a scolding. It is an invitation to trust the One who is with you. That includes the soldier in the history book, and the ordinary person who must be brave in a hospital corridor or a hard conversation today.\n\nIf this day is part of your story, remember the names and the places with respect. Pray for the Philippines, for those who still bear scars, and for a peace that makes such stands less necessary. Then take the command as a gift: be strong and courageous, because in Jesus Christ, Yahweh your God is with you wherever you go.",
+      "prayer": "Lord Jesus, on this Day of Valor I thank You that Yahweh our God is with us wherever we go, and that we can be strong and courageous because of You. I remember the Filipino and Allied defenders this day honors, and I ask You to comfort those who still live with that history in their bodies and their families. Forgive me when I call myself afraid and stop there, as if You were not with me. Be my courage in ordinary trouble, and be the peace of this nation. Stay with us wherever we go. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Joshua 1:9",
+      "verseText": "Have I not commanded you? Be strong and courageous. Do not be terrified or dismayed, for Yahweh your God is with you wherever you go.”"
+    },
+    {
+      "id": "au-anzac-day",
+      "country": "AU",
+      "name": "Anzac Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 4,
+        "day": 25
+      },
+      "title": "He Will Destroy Death Forever",
+      "book": "isaiah",
+      "chapter": 25,
+      "verse": 8,
+      "reflection": "Anzac Day begins, in many places, before dawn. People stand in the cold and hear names, bugle, and silence. The day remembers Australian and New Zealand service members who have died in war, and it has become a wider remembering of all who have served and suffered. It is not a day that needs more noise. It needs a hope strong enough to stand beside a grave.\n\nIsaiah gives that hope: \"He will destroy death forever, and the Lord Yahweh will wipe the tears from all faces; he will take away the shame of his people from the entire earth, because Yahweh has spoken.\" The promise is not that we will stop missing the dead. It is that death itself will be destroyed, that tears will be wiped from all faces, and that shame will be taken away from the whole earth. The ground of the promise is simple and solid: Yahweh has spoken.\n\nJesus Christ is the One in whom this word has already begun and will be finished. He destroyed death by dying and rising. He will wipe the tears from all faces. Anzac Day can honor the fallen without asking memory to do the work of resurrection. We remember them. We do not raise them. The Lord Yahweh will destroy death forever, and in Jesus that future has already come toward us.\n\nIf you stand at a dawn service, or sit at a table later in the day, keep the silence honestly. Thank God for lives given. Pray for Australia, for veterans and for families, and for a peace that is more than a pause between conflicts. Let the quiet do some work in you, and do not be in a hurry to fill it. Then set your hope where Isaiah points: on the Lord who has spoken, and on Jesus Christ, who will destroy death forever and wipe the tears from all faces.",
+      "prayer": "Lord Jesus, on this Anzac Day I thank You that You will destroy death forever, that the Lord Yahweh will wipe the tears from all faces, and that He will take away the shame of His people from the entire earth, because He has spoken. I remember those who have died in service, and I pray for Australia, for New Zealand, and for every family that still carries this day in their chest. Comfort the grieving. Honor the living who came home changed. Forgive me when I treat death as a rumor, or hope as a soft word. Raise our eyes to You, the destroyer of death. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Isaiah 25:8",
+      "verseText": "He will destroy death forever,\nand the Lord Yahweh will wipe the tears from all faces;\nhe will take away the shame of his people from the entire earth,\nbecause Yahweh has spoken.{d}"
+    },
+    {
+      "id": "mx-cinco-de-mayo",
+      "country": "MX",
+      "name": "Battle of Puebla",
+      "rule": {
+        "kind": "fixed",
+        "month": 5,
+        "day": 5
+      },
+      "title": "We Will Call Upon His Name",
+      "book": "psalms",
+      "chapter": 20,
+      "verse": 7,
+      "reflection": "Cinco de Mayo remembers the Mexican army's stand at Puebla on May 5, 1862, an unexpected defense against a stronger force. In Mexico the day is kept especially in Puebla, as a civic remembrance of courage. Elsewhere it can become a festival that has drifted far from the battle. This devotional keeps the day's actual meaning: a people under pressure, and a victory they did not have reason, by ordinary counting, to expect.\n\nThe psalm gives the right trust for such a memory: \"Some trust in chariots and some in horses, but we will call upon the name of Yahweh our God.\" Chariots and horses are the old names for whatever looks like superior force. The psalm does not say that tools and planning do not matter. It says that they are a poor final trust. Calling on the name of Yahweh is not a technique for winning battles. It is the confession that God, not strength, is the One to trust.\n\nJesus Christ is the name we call upon. He did not overcome the world by stacking force on force. He trusted the Father, and He gave Himself, and He was raised. A day that remembers an unexpected defense can become, in His presence, a warning against trusting the obvious power, and a call to pray. Mexico does not need us to retell the battle as if God were a mascot. It needs the same trust the psalm names: we will call upon the name of Yahweh our God.\n\nIf you keep this date, keep it simply. Thank God for courage given in a hard hour. Pray for Mexico, for peace, and for a humility that does not despise the weak. Then check where your own trust sits. Some still trust in chariots, in money, in volume. Call upon Jesus Christ, and let His name be your strength.",
+      "prayer": "Lord Jesus, on this day of the Battle of Puebla I thank You that some trust in chariots and some in horses, but we will call upon the name of Yahweh our God. Thank You that Your name is our trust, and that You have overcome in a way force cannot copy. I pray for Mexico, for Puebla, and for all who remember this stand. Give this people peace and humility. Forgive me when I trust what looks strong, and when I forget to call on You. Be the name on my lips in trouble, and the protector of those who have no chariots. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Psalms 20:7",
+      "verseText": "Some trust in chariots and some in horses,\nbut we will call upon the name of Yahweh our God."
+    },
+    {
+      "id": "ph-independence",
+      "country": "PH",
+      "name": "Independence Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 6,
+        "day": 12
+      },
+      "title": "Truly Free",
+      "book": "john",
+      "chapter": 8,
+      "verse": 36,
+      "reflection": "Independence Day in the Philippines, Araw ng Kalayaan, remembers June 12, 1898, when independence from Spanish colonial rule was proclaimed. Flags fill the streets. Families gather. The word on the day is freedom, and it is a word with a public history. A people wanted to stand in their own name. That desire is understandable, and the date is worth keeping with gratitude. Civic freedom, though, is not the same as a free heart.\n\nJesus makes the difference plain: \"If therefore the Son makes you free, you will truly be free.\" The sentence is careful. It is the Son who makes you free, and the freedom He gives is true freedom. Other kinds of freedom can be real goods: a country's independence, a person's legal rights, a household's relief from someone else's control. They can also be incomplete. You can live in a free country and still be bound, still afraid, still owned by a sin or a shame you cannot shake.\n\nThis is not a way of belittling a national holiday. It is a way of telling the truth about what a holiday cannot do. The Philippines can celebrate a proclamation from 1898, and should. It cannot, by that proclamation, do what only Jesus Christ can do. If the Son makes you free, you will truly be free. He frees us from the guilt and power of sin, and He brings us into the household of God. That freedom travels across borders, and it can live inside a person whose country is still struggling.\n\nIf this day is yours, enjoy the flags and the meal. Thank God for every just liberty your neighbors enjoy. Pray for the Philippines, for honest government, and for the poor who do not yet feel free in daily life. Then come to the Son. Ask Him to make you truly free, and to teach a free people how to serve one another in love.",
+      "prayer": "Lord Jesus, on this Independence Day I thank You that if the Son makes us free, we will truly be free. Thank You for every civic liberty the Philippines remembers today, and thank You more for the freedom You alone can give. I pray for this nation, for those who govern, and for those who still live under fear or want. Forgive me when I call myself free and remain owned by pride, anger, or shame. Make me truly free, and teach me to use freedom for love. Keep this people in Your care. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "John 8:36",
+      "verseText": "If therefore the Son makes you free, you will truly be free."
+    },
+    {
+      "id": "ca-canada-day",
+      "country": "CA",
+      "name": "Canada Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 7,
+        "day": 1
+      },
+      "title": "Blessed Is the Nation",
+      "book": "psalms",
+      "chapter": 33,
+      "verse": 12,
+      "reflection": "Canada Day marks the first of July, the date of Confederation in 1867, and it is kept with parades, fireworks, and a familiar red-and-white. Parks fill. People wear the flag on a shirt and share food in the sun or in the rain, which is also a Canadian kind of faithfulness. The day can be lighthearted, and it can also carry a quieter question: what actually makes a nation blessed?\n\nThe psalm answers without flattery: \"Blessed is the nation whose God is Yahweh, the people he has chosen as his heritage!\" The blessing is not first a matter of landscape, wealth, or even of decent civic habits, good as those can be. Blessed is the nation whose God is Yahweh. The people He has chosen as His heritage are not finally defined by a border. They are defined by belonging to Him. Canada can be loved as a home. It cannot replace Yahweh as God.\n\nJesus Christ is the One in whom God has chosen a people as His heritage, a people drawn from every nation, including this one. On Canada Day the church can be glad for a country, and still tell the truth about blessing. A blessed nation is not a nation that never fails. It is a people that knows who its God is, and a church that knows it is not the owner of the country. The heritage is His. The blessing is His. The fireworks will fade. He will not.\n\nIf you keep the day, enjoy the gathering. Thank God for this land and for your neighbors. Pray for Canada, for the Indigenous peoples of this land, for newcomers, and for a humility that can tell the truth about the past and the present. Then take the psalm as a prayer: may our God be Yahweh, and may we be, in Jesus Christ, the people He has chosen as His heritage.",
+      "prayer": "Lord Jesus, on this Canada Day I thank You that blessed is the nation whose God is Yahweh, the people He has chosen as His heritage. Thank You for this country, for its people, and for the gift of a home. I pray for Canada, for those who have been here for generations and those who have just arrived, and for all who do not feel at home. Forgive us when we treat the land or the flag as if they were God. Be our blessing. Make us a people who belong to You, and teach us to love our neighbors with a humble heart. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Psalms 33:12",
+      "verseText": "Blessed is the nation whose God is Yahweh,\nthe people he has chosen as his heritage!"
+    },
+    {
+      "id": "in-independence",
+      "country": "IN",
+      "name": "Independence Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 8,
+        "day": 15
+      },
+      "title": "Christ Freed Us",
+      "book": "galatians",
+      "chapter": 5,
+      "verse": 1,
+      "reflection": "Independence Day in India remembers August 15, 1947, when the country became independent. The flag goes up in the morning. The national anthem is sung. For many the day is a genuine thanksgiving for a civic freedom that earlier generations labored and suffered to see. It is right to keep such a date with respect. It is also right to admit that a nation's independence, however costly, is not the last word about freedom.\n\nPaul says the last word this way: \"Christ freed us so that we might be free. So stand your ground, and do not let yourselves be held once more under a slave's yoke.\" Christ freed us. The purpose is that we might be free. Then comes the warning: stand your ground, and do not go back under a yoke. The apostle is talking about a bondage deeper than a political one, the yoke of having to save ourselves, or of returning to a life that is not lived in the grace of Jesus.\n\nThis does not shrink India's national day. It places it in a larger light. Give thanks for a country's freedom. Then hear the gospel: Christ freed us so that we might be free. That freedom is for people in India and for people everywhere. It can be lost, in a practical sense, when we take the yoke back, when we live as if Jesus had not done enough. Standing your ground, on this day, can mean refusing both despair and pride, and remaining in the freedom the Son has won.\n\nIf you keep August 15, watch the flag go up and say thank you. Pray for India, for peace among communities, and for the poor. Then stand your ground in the gospel. Christ freed you so that you might be free. Do not go back under a slave's yoke. Live as a free person who belongs to Jesus, and love your neighbors as people He came to free.",
+      "prayer": "Lord Jesus, on this Independence Day I thank You that You freed us so that we might be free. Thank You for India's civic freedom, remembered today, and thank You for the deeper freedom of Your cross and Your rising. I pray for this nation, for peace, and for those who still live under heavy yokes of fear or want. Forgive me when I return to a slave's yoke, as if You had not already set me free. Help me stand my ground in Your grace, and to use freedom for love. Keep this people in Your care. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Galatians 5:1",
+      "verseText": "Christ freed us so that we might be free. So stand your ground, and do not let yourselves be held once more under a slave’s yoke."
+    },
+    {
+      "id": "ph-heroes-day",
+      "country": "PH",
+      "name": "National Heroes Day",
+      "rule": {
+        "kind": "nthWeekday",
+        "month": 8,
+        "weekday": 1,
+        "nth": -1
+      },
+      "title": "A Cloud of Witnesses",
+      "book": "hebrews",
+      "chapter": 12,
+      "verse": 1,
+      "reflection": "National Heroes Day in the Philippines is kept on the last Monday of August, and it honors known and unsung people who spent themselves for the country's freedom and good. The day is wider than one statue. It makes room for names the history book recorded, and for names that were mainly known in a barangay, a classroom, or a family. That wideness is part of its wisdom. A people is not saved by a few famous lives only.\n\nHebrews uses a similar wideness for a different race: \"With so vast a cloud of witnesses around us, then, let us too throw off every burden and the sin that entangles so easily, and let us run with perseverance the course laid out for us.\" The witnesses are many. They surround us. The point is not to stare at them forever. The point is to throw off what entangles us and to run, with perseverance, the course laid out for us. The heroes of a nation can be remembered with honor. The cloud of witnesses in this verse points us toward faith, and then toward the race still in front of us.\n\nThat race is run in the company of Jesus Christ, who is the goal and the one who has already finished the course for us. National Heroes Day can thank God for courage in the past and then ask a living question: what burden do I need to throw off, and how shall I run today? The unsung matter here too. Most of the course laid out for us is ordinary faithfulness, not a monument.\n\nIf you have the Monday, use some of it to remember people who did right at a cost. Pray for the Philippines, for a new generation of honest courage, and for those whose service will never be famous. Then run. Throw off the sin that entangles so easily, and look to Jesus, around whom that vast cloud of witnesses is finally gathered.",
+      "prayer": "Lord Jesus, on this National Heroes Day I thank You for so vast a cloud of witnesses, and I ask You to help me throw off every burden and the sin that entangles so easily, and to run with perseverance the course laid out for me. Thank You for known and unsung people in the Philippines who spent themselves for others. I pray for this nation, for courage that is honest, and for young people who will have to run their own course. Forgive me when I only admire heroes and do not run. Gather me into that company, and keep my eyes on You. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Hebrews 12:1",
+      "verseText": "With so vast a cloud of witnesses around us, then, let us too throw off every burden and the sin that entangles so easily, and let us run with perseverance the course laid out for us,{a}"
+    },
+    {
+      "id": "br-independence",
+      "country": "BR",
+      "name": "Independence Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 9,
+        "day": 7
+      },
+      "title": "Where the Spirit Is, There Is Freedom",
+      "book": "2-corinthians",
+      "chapter": 3,
+      "verse": 17,
+      "reflection": "Independence Day in Brazil, the Seventh of September, remembers the declaration of 1822 and is kept with parades and with a deep attachment to the country's colors. It is a day for the word liberdade, and for a public pride that can be warm and sincere. A people is right to remember the moment it took a new political path. A people is also right to ask what kind of freedom it actually needs now.\n\nPaul's sentence is short and large: \"Now the Lord is the Spirit, and where the Spirit of the Lord is, there is freedom.\" Freedom, in this verse, is not first a date or a document. It is the presence of the Spirit of the Lord. The Lord is the Spirit. Where He is, there is freedom. That means freedom can be missing in a free country, and present in a hard room, if the Spirit of the Lord is there. It also means that the church does not have to treat a national holiday as a rival to the gospel. The gospel is about a deeper liberty.\n\nJesus Christ gives the Spirit, and the Spirit points back to Jesus. On the Seventh of September the church in Brazil can love its country and still tell the truth: the freedom we most need is the freedom the Spirit gives, the freedom to see the Lord, to be made new, and to serve one another without fear. Parades will end. That freedom can remain in a kitchen, a church, a prison visiting room, and a quiet walk home.\n\nIf this day is yours, enjoy the gathering and the colors. Thank God for Brazil and for every just liberty its people enjoy. Pray for the poor, for the land, and for a public life that does not crush the little ones. Then ask for the Spirit of the Lord, because where He is, there is freedom, and that freedom has the face of Jesus Christ.",
+      "prayer": "Lord Jesus, on this Independence Day I thank You that the Lord is the Spirit, and that where the Spirit of the Lord is, there is freedom. Thank You for Brazil, and for every civic liberty this day remembers. I pray for this nation, for the poor, and for those who are not yet free in their daily lives. Forgive me when I celebrate freedom and resist Your Spirit. Come and make me free in truth, and make this people a place where Your presence is welcomed. Give us liberty that serves love. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "2 Corinthians 3:17",
+      "verseText": "Now the Lord is the Spirit, and where the Spirit of the Lord is, there is freedom."
+    },
+    {
+      "id": "mx-independence",
+      "country": "MX",
+      "name": "Independence Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 9,
+        "day": 16
+      },
+      "title": "Called to Be Free",
+      "book": "galatians",
+      "chapter": 5,
+      "verse": 13,
+      "reflection": "Independence Day in Mexico, the sixteenth of September, remembers the start of the struggle for independence in 1810. The night before, the Grito is shouted in plazas across the country. The day itself is full of flags, music, and a proud retelling of a beginning. It is a feast of belonging. It can also be a moment to ask what freedom is for, once the shouting has been done.\n\nPaul tells a free people what their freedom is for: \"Brothers, you were called to be free. But do not let freedom become a foothold for the flesh; instead, be slaves to one another through love.\" You were called to be free. That is a calling, not only a prize. Then the warning: do not let freedom become a foothold for the flesh. Then the surprise: be slaves to one another through love. The gospel's freedom does not end in self. It ends in love that serves.\n\nJesus Christ is the One who called us to be free, and who served us first. Mexican Independence Day can remain a glad civic feast, and the church can still hear this deeper calling. A people may be politically independent and still use freedom as a foothold for selfishness. Or a people may, in Christ, take their freedom and spend it on one another. That second path is not less patriotic. It is more like the Lord.\n\nIf you keep the sixteenth, enjoy the colors and the meal. Thank God for Mexico and for the long story this date remembers. Pray for the country, for the poor, and for a public life that does not turn liberty into an excuse. Let the feast send you toward your neighbors, not only back toward yourself. Then live the calling: you were called to be free, so be a servant through love, because Jesus has already served you.",
+      "prayer": "Lord Jesus, on this Independence Day I thank You that we were called to be free, and that freedom is not a foothold for the flesh, but a way to be slaves to one another through love. Thank You for Mexico, and for every just liberty this day remembers. I pray for this nation, for the poor, and for a public life shaped by service rather than by pride. Forgive me when I use freedom to serve myself. Call me again into a freedom that looks like love. Keep this people in Your care. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Galatians 5:13",
+      "verseText": "Brothers, you were called to be free. But do not let freedom become a foothold for the flesh; instead, be slaves to one another through love."
+    },
+    {
+      "id": "ng-independence",
+      "country": "NG",
+      "name": "Independence Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 10,
+        "day": 1
+      },
+      "title": "From One He Made Every Nation",
+      "book": "acts",
+      "chapter": 17,
+      "verse": 26,
+      "reflection": "Independence Day in Nigeria, the first of October, remembers 1960 and the country's freedom from British colonial rule. It is the national day, kept with parades, prayers, and a complicated hope. Many love the country deeply and also feel the unfinished work in its public life. A holiday does not have to deny that tension. It can hold gratitude and intercession in the same hour.\n\nPaul, speaking in Athens, said this about all peoples: \"And from one he made every nation of humankind to dwell on all the face of the earth, having fixed appointed seasons and the boundaries of their habitation.\" From one He made every nation. Nigeria is not an accident, and neither is any other people. God made the nations to dwell on the earth, and He has fixed seasons and boundaries. The verse will not support contempt for a country, and it will not support the idea that one nation is the center of the world. Every nation comes from one, and every nation lives under God's appointment.\n\nJesus Christ is the One through whom that God is now calling all people to turn and live. On October 1 the church in Nigeria can thank God for this country's appointed place and time, and then remember that the Maker of the nations is also the Savior of the nations. Independence is a civic gift. Belonging to the Lord is a greater one. The boundaries of habitation are real. The gospel crosses them.\n\nIf you keep the day, be glad for Nigeria, honestly and without pretense. Pray for its people, for peace among communities, and for leaders who will fear God. Then rest in the wide sentence: from one He made every nation, and in Jesus Christ every nation may come home to the God who made it.",
+      "prayer": "Lord Jesus, on this Independence Day I thank You that from one You made every nation of humankind to dwell on all the face of the earth, and that You have fixed appointed seasons and the boundaries of their habitation. Thank You for Nigeria, for this time and this place. I pray for its people, for peace, and for justice that reaches ordinary homes. Forgive me when I despise a nation, or when I treat my own as if it did not need You. Be the Lord of this people, and gather us from every nation to Yourself. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Acts 17:26",
+      "verseText": "And from one{h} he made every nation of humankind to dwell on all the face of the earth, having fixed appointed seasons and the boundaries of their habitation,"
+    },
+    {
+      "id": "ca-remembrance",
+      "country": "CA",
+      "name": "Remembrance Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 11,
+        "day": 11
+      },
+      "title": "No Greater Love",
+      "book": "john",
+      "chapter": 15,
+      "verse": 13,
+      "reflection": "Remembrance Day in Canada is kept on November 11, at the eleventh hour, with silence, poppies, and the names of those who died in war. The ritual is familiar, and it can become automatic if we let it. It is better if the silence is allowed to be silence, and if the people remembered are allowed to be people, not symbols only. Someone's child did not come home. That is enough reason to stand still.\n\nJesus gives the measure of love in a sentence that many have heard at funerals and at memorials: \"No one has love greater than this, that a person lay down his life on behalf of his friends.\" There is no greater love than this. To lay down a life on behalf of friends is the highest human gift of love. Many who are remembered today did something in that neighborhood, for comrades and for those at home. The verse lets us honor that without needing to say more than is true.\n\nAnd then the verse takes us further, because Jesus said it on the way to the cross, and He said it about Himself. He laid down His life on behalf of His friends, and He called us friends. No war memorial can do what that death did. Remembrance Day can hold courage and grief. Only Jesus can hold the world, including the dead, in a love that is actually greater than death.\n\nIf you wear a poppy, wear it honestly. Thank God for those who laid down their lives. Pray for Canada, for veterans, and for a peace worth the silence. Let the eleventh hour be more than a clock you notice and then forget. Then look at the greater love: Jesus Christ laid down His life on behalf of His friends, and you may live, and die, as someone He has already called His friend.",
+      "prayer": "Lord Jesus, on this Remembrance Day I thank You that no one has love greater than this, that a person lay down his life on behalf of his friends, and I thank You that You have done this for us. I remember those in Canada and beyond who have died in war, and I pray for the families who still keep the silence. Comfort them. Guard the living who served. Forgive me when I stand through a ceremony and do not let it reach my heart. Teach me a love that gives itself, and hold the dead in Your greater love. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "John 15:13",
+      "verseText": "No one has love greater than this, that a person lay down his life on behalf of his friends."
+    },
+    {
+      "id": "au-remembrance",
+      "country": "AU",
+      "name": "Remembrance Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 11,
+        "day": 11
+      },
+      "title": "He Is Our Peace",
+      "book": "ephesians",
+      "chapter": 2,
+      "verse": 14,
+      "reflection": "Remembrance Day in Australia is kept on November 11, often with a minute of silence at eleven o'clock, in memory of those who died in war and in thanksgiving for the armistice of 1918. In a country that also keeps Anzac Day so strongly, this later date can feel quieter, more like a pause in the middle of a workday. That quiet is part of its gift. It asks a people, in ordinary clothes, to remember the cost of conflict and to want a different future.\n\nPaul points that future, and the present, at a person: \"For he is our peace. He made the two groups one and broke down the dividing wall that kept them apart.\" He is our peace. Peace is not first an arrangement. Peace is Jesus Christ. He made divided people one. He broke down the wall that kept them apart. The first wall in Paul's mind was the one between Jew and Gentile, but the claim is large enough to stand on a remembrance day: the peace we need has a name, and He has already begun a reconciling work.\n\nThis does not make war less grievous, and it does not ask us to skip the silence. It gives the silence a direction. We remember the dead. We ask for the wall-breaking peace of Jesus, in families, between peoples, and in the nations that still train for harm. Australia can keep the eleventh hour with honor, and the church can say, in the same hour, that He is our peace.\n\nIf you can stop at eleven, stop. Thank God for those who died, and for those who came home. Pray for Australia, and for countries that cannot yet keep a quiet minute. Then trust the One who broke down the dividing wall. Jesus Christ is our peace, and He can hold a remembering people together.",
+      "prayer": "Lord Jesus, on this Remembrance Day I thank You that You are our peace, that You made the two groups one, and that You broke down the dividing wall that kept them apart. I remember those who have died in war, and I pray for Australia, for the grieving, and for a world that still raises walls and weapons. Comfort the ones who keep this minute in their bodies. Forgive me when I want peace without reconciliation, or memory without love. Be our peace. Break down what divides us, and hold the dead in Your mercy. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Ephesians 2:14",
+      "verseText": "For he is our peace. He made the two groups one and broke down the dividing wall that kept them apart,{f}"
+    },
+    {
+      "id": "uk-remembrance",
+      "country": "GB",
+      "name": "Remembrance Sunday",
+      "rule": {
+        "kind": "nthWeekday",
+        "month": 11,
+        "weekday": 0,
+        "nth": 2
+      },
+      "title": "Blessed Are the Peacemakers",
+      "book": "matthew",
+      "chapter": 5,
+      "verse": 9,
+      "reflection": "Remembrance Sunday is the United Kingdom's national day of remembrance, kept on the second Sunday of November, the Sunday nearest to Armistice Day. People gather at cenotaphs and in parish churches. Wreaths are laid. The Last Post is sounded. The day holds the memory of those who died in the two world wars and in later conflicts, and it holds a prayer, spoken or unspoken, that such loss will not be asked of another generation in the same way.\n\nJesus says, \"Blessed are the peacemakers, for they will be named children of God.\" He does not say, blessed are those who loved peace as a mood. He says, blessed are the peacemakers, the ones who do the work of peace. And He attaches a name to them: they will be named children of God. Remembrance Sunday can honor those who died in war and still hear this beatitude as the church's calling. To remember is not the opposite of peacemaking. It can be the beginning of it, if the memory makes us more careful with other people's lives.\n\nJesus Christ is Himself our peace, and He is the Son who makes peacemakers into children of God. The silence of this Sunday is not empty if it is aimed at Him. We remember the dead. We ask to be people who make peace in the places we actually have, which are usually smaller than a treaty and harder than a speech: a family, a street, a congregation, a workplace. The blessing is for that work, and it is a blessing with a family name, the name of God's children.\n\nIf you stand at a memorial this Sunday, stand with gratitude and with grief, and then take the beatitude home. Thank God for those who are remembered across the United Kingdom. Pray for veterans, for the grieving, and for the wars that have not yet ended. Then ask for the courage to be a peacemaker, because Jesus has called such people blessed, and has called them children of God.",
+      "prayer": "Lord Jesus, on this Remembrance Sunday I thank You that blessed are the peacemakers, for they will be named children of God. I remember those who have died in war, and I pray for the United Kingdom, for veterans, and for families who still keep this Sunday as a wound and a duty of love. Comfort them. Give the nations a desire for peace that is more than a wish. Forgive me when I love the idea of peace and will not do the work of it. Make me a peacemaker in the small places, and hold the dead in Your mercy. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Matthew 5:9",
+      "verseText": "Blessed are the peacemakers, for they will be named children of God."
+    },
+    {
+      "id": "br-republic",
+      "country": "BR",
+      "name": "Republic Proclamation Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 11,
+        "day": 15
+      },
+      "title": "The Kingdom of Our Lord",
+      "book": "revelation",
+      "chapter": 11,
+      "verse": 15,
+      "reflection": "Republic Proclamation Day in Brazil, the fifteenth of November, remembers 1889, when the empire ended and a republic was proclaimed. It is a civic date about a change in the form of government, about a people taking up a different public shape. Some will keep it as a simple holiday. Some will hardly notice it. Either way, it is a day that raises a question deeper than a proclamation in the nineteenth century: whose kingdom is this, finally?\n\nJohn hears the answer from heaven: \"The seventh angel sounded the trumpet. Loud voices were heard in heaven, declaring, 'The kingdom of the world has become the possession of our Lord and of his Christ, and he shall be king through all the ages.'\" The kingdom of the world becomes the possession of our Lord and of His Christ. He shall be king through all the ages. A republic is one way a people may order its common life. It is not the last kingdom. The last kingdom belongs to the Lord and to His Christ, and it does not change hands again.\n\nJesus Christ is that King. On a day that remembers a republic's beginning, the church can be grateful for every just civic form, and still refuse to treat any earthly arrangement as final. The trumpet in this vision is not a campaign song. It is the announcement that Jesus shall be king through all the ages. Brazil, like every country, will one day be seen in that light. That is not a threat to a republic. It is the hope that can keep a republic from becoming a god.\n\nIf you keep the fifteenth of November, thank God for Brazil and for every good public liberty. Pray for those who govern, and for those who are governed and rarely asked. Then join, in your own voice, the sentence heaven already knows: the kingdom of the world has become the possession of our Lord and of His Christ.",
+      "prayer": "Lord Jesus, on this Republic Proclamation Day I thank You that the kingdom of the world has become the possession of our Lord and of His Christ, and that You shall be king through all the ages. Thank You for Brazil, and for every just civic form that protects a neighbor. I pray for this republic, for those who hold office, and for those who feel unseen by public power. Forgive me when I treat an earthly kingdom as final, or when I despair as if You were not King. Rule here, and rule in me, through all the ages. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Revelation 11:15",
+      "verseText": "The seventh angel sounded the trumpet. Loud voices were heard in heaven, declaring,\n“The kingdom of the world has become\nthe possession of our Lord and of his Christ,\nand he shall be king through all the ages.”{l}"
+    },
+    {
+      "id": "ph-bonifacio",
+      "country": "PH",
+      "name": "Bonifacio Day",
+      "rule": {
+        "kind": "fixed",
+        "month": 11,
+        "day": 30
+      },
+      "title": "Here I Am, Send Me",
+      "book": "isaiah",
+      "chapter": 6,
+      "verse": 8,
+      "reflection": "Bonifacio Day, on the thirtieth of November, honors the birth of Andrés Bonifacio, a leader of the Philippine Revolution and founder of the Katipunan. The day remembers a man who answered a call, at great personal cost, when his country was under a rule that was not its own. It is a civic commemoration of willingness, of someone who did not wait to be the obvious person, and who went anyway. We can keep the date with respect without turning one life into a perfect emblem.\n\nIsaiah's own going begins with a voice and an answer: \"Then I heard the Lord's voice say, 'Whom shall I send? And who will go for us?' And I said, 'Here I am! Send me.'\" The Lord asks whom He shall send. Isaiah answers with his presence and his permission: Here I am! Send me. The call is God's. The answer is personal. The going is not a career move. It is a response to a voice.\n\nJesus Christ is the One who was sent, and who went, all the way. He is also the Lord who still asks whom He shall send into ordinary and costly places. Bonifacio Day can remind a people of civic courage. This verse can turn the courage toward God: not \"I will make a name,\" but \"Here I am! Send me.\" The church in the Philippines, and anyone who loves that country, can honor a revolutionary beginning and then offer themselves to a different sending, the sending of the gospel, the sending of love into a neighborhood that needs a willing person.\n\nIf you keep the thirtieth of November, remember a man who went. Pray for the Philippines, and for people who are being asked to go first into hard work. Then listen for the Lord's question, and practice the short answer in the presence of Jesus: Here I am. Send me.",
+      "prayer": "Lord Jesus, on this Bonifacio Day I thank You that You still ask, Whom shall I send? and that we may answer, Here I am! Send me. Thank You that You Yourself were sent, and that You went for us. I pray for the Philippines, for willing and honest courage, and for those who are tired of being asked to go first. Forgive me when I hide, or when I go only to make a name. Send me into the work of love that is actually in front of me. Keep this people in Your care, and make us ready to be sent by You. We ask this by the blood of Jesus Christ and through His name we pray, amen.",
+      "verseReference": "Isaiah 6:8",
+      "verseText": "Then I heard the Lord’s voice say, “Whom shall I send? And who will go for us?” And I said, “Here I am! Send me.”"
+    }
+  ]
+}
