@@ -102,7 +102,8 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Footnotes mark transliterations with *asterisks*. Turn those into <i> only after escaping, so user text cannot inject HTML.
   const mdEm = (s) => String(s).replace(/\*([^*<>\n]+)\*/g, '<i>$1</i>');
-  const plain = (t) => t.replace(/\{[a-z]+\}/g, '');
+  const FOOTNOTE_MARKER = /\{([a-z]+)\}/gi;
+  const plain = (t) => t.replace(FOOTNOTE_MARKER, '');
   const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').toLowerCase();
   const DIV_NOTES = {
     'Old Testament': 'The 39 books of the Hebrew Bible, translated from the Hebrew and Aramaic and checked against the Dead Sea Scrolls, the Septuagint, and the Samaritan Pentateuch.',
@@ -288,17 +289,17 @@
     const ch = book.chapters.find((c) => c.n === n) || book.chapters[0];
     const idx = book.chapters.indexOf(ch);
     const prev = book.chapters[idx - 1], next = book.chapters[idx + 1];
-    const notesBy = {}; ch.notes.forEach((x) => (notesBy[x.m] = x));
+    const notesBy = new Map(ch.notes.map((note) => [note.m, note]));
     const starts = ch.paras.concat([ch.verses.length + 1]);
-    const fnHtml = (t) => esc(t).replace(/\{([a-z]+)\}/g, (_, m) => notesBy[m] ? `<button type="button" class="fn" data-m="${m}" aria-label="Footnote ${m}" aria-haspopup="dialog">${m}</button>` : '');
+    const fnHtml = (t) => esc(t).replace(FOOTNOTE_MARKER, (_, m) => {
+      const note = notesBy.get(m) || notesBy.get(m.toLowerCase());
+      return note ? `<button type="button" class="fn" data-m="${note.m}" aria-label="Footnote ${m}" aria-haspopup="dialog">${m}</button>` : '';
+    });
     // Optional chapter heading (e.g., the five books of Psalms) and title (a psalm's superscription).
     const pre = (ch.heading ? `<h2 class="ch-heading">${esc(ch.heading)}</h2>` : '') + (ch.title ? `<p class="ch-title">${fnHtml(ch.title)}</p>` : '');
     const paras = ch.paras.map((s, pi) => {
       const vs = ch.verses.slice(s - 1, starts[pi + 1] - 1).map((v) => {
-        const body = esc(v.text).replace(/\{([a-z]+)\}/g, (_, m) => {
-          const note = notesBy[m];
-          return note ? `<button type="button" class="fn" data-m="${m}" aria-label="Footnote ${m}" aria-haspopup="dialog">${m}</button>` : '';
-        });
+        const body = fnHtml(v.text);
         const isFirst = v.v === 1;
         const sup = `<sup class="vnum${isFirst ? ' first' : ''}" role="button" tabindex="0" aria-label="Verse ${v.v}: bookmark or highlight">${v.v}</sup>`;
         // Poetry: a verse text may contain line breaks ("\n"); each becomes its own indented line.
@@ -334,7 +335,7 @@
         </nav>
         ${!next && bookMeta && bookMeta.translated.length < parseInt(bookMeta.chapterCount, 10) ? `<p class="empty">${esc(book.name)} ${ch.n + 1} and following are coming soon.</p>` : ''}
       </article>`, `${book.name} ${ch.n}`);
-    main.querySelectorAll('.fn').forEach((b) => b.addEventListener('click', () => openSheet(notesBy[b.dataset.m], b)));
+    main.querySelectorAll('.fn').forEach((b) => b.addEventListener('click', () => openSheet(notesBy.get(b.dataset.m), b)));
     readerCtx = { id, name: book.name, ch };
     writeLast({ book: id, name: book.name, ch: ch.n, v: verse || 0 });
     afterReaderRender(book, ch, idx, verse);
