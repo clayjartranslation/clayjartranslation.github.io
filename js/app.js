@@ -1159,22 +1159,30 @@
     audioEl.addEventListener('play', () => { if (!sl.fading) try { audioEl.volume = 1; } catch (e) {} });
     sleepRender();
   })();
-  let recIndex = null; const recCache = new Map();
+  const DRAMA_SUPPLEMENT = 'audio/drama-supplement/';
+  let recIndex = null, localDrama = null; const recCache = new Map();
   function loadRecIndex() {
-    return fetch(REC_BASE + 'index.json').then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (j && j.voices && Object.keys(j.voices).length) { recIndex = j; fillNarr(); } return recIndex; }).catch(() => null);
+    const read = (url) => fetch(url).then((r) => r.ok ? r.json() : null).catch(() => null);
+    return Promise.all([read(REC_BASE + 'index.json'), read(DRAMA_SUPPLEMENT + 'index.json')]).then(([remote, local]) => {
+      if (remote && remote.voices && Object.keys(remote.voices).length) recIndex = remote;
+      if (local && local.voices) localDrama = local.voices;
+      if (recIndex || localDrama) fillNarr();
+      return recIndex;
+    });
   }
+  const hasRecordingVoice = (v) => !!((recIndex && recIndex.voices[v]) ||
+    ((v === 'drama_m' || v === 'drama_f') && localDrama && localDrama[v]));
   const recIndexP = loadRecIndex();
   function narrVoice() {
-    if (!recIndex) return '';
+    if (!recIndex && !localDrama) return '';
     const c = settings.narr;
     if (c === 'device') return '';
-    if (c && recIndex.voices[c]) return c;
-    return recIndex.voices.af_heart ? 'af_heart' : recIndex.voices.am_michael ? 'am_michael' : '';
+    if (c && hasRecordingVoice(c)) return c;
+    return hasRecordingVoice('af_heart') ? 'af_heart' : hasRecordingVoice('am_michael') ? 'am_michael' : '';
   }
   function fillNarr() {
     const sel = $('#plNarr'), wrap = $('#plNarrWrap'); if (!sel || !wrap) return;
-    const vs = Object.keys(REC_VOICES).filter((v) => recIndex && recIndex.voices[v]);
+    const vs = Object.keys(REC_VOICES).filter(hasRecordingVoice);
     if (!vs.length) { wrap.hidden = true; return; }
     sel.innerHTML = vs.map((v) => `<option value="${v}">${REC_VOICES[v]}</option>`).join('') + '<option value="device">Device voice</option>';
     sel.value = narrVoice() || 'device'; wrap.hidden = false; $('#plNarrNote').hidden = false; updateNarrNote();
@@ -1201,16 +1209,24 @@
     const ent = { done: false, info: null, promise: null };
     const idx = recIndex && recIndex.voices[voice] && recIndex.voices[voice][bookId];
     const want = idx && idx[String(ch.n)];
-    if (!want || !(window.crypto && crypto.subtle)) { ent.done = true; ent.promise = Promise.resolve(null); }
+    const localBook = (voice === 'drama_m' || voice === 'drama_f') && /^[a-z0-9-]+$/.test(bookId)
+      && localDrama && localDrama[voice] && localDrama[voice][bookId];
+    const localWant = localBook && localBook[String(ch.n)];
+    if ((!want && !localWant) || !(window.crypto && crypto.subtle)) { ent.done = true; ent.promise = Promise.resolve(null); }
     else ent.promise = (async () => {
-      try {
-        if ((await chapterHash(ch)) !== want) return null;            // text changed since it was recorded: use the device voice
-        const base = REC_BASE + voice + '/' + bookId + '/' + ch.n;
-        const r = await fetch(base + '.json'); if (!r.ok) return null;
-        const meta = await r.json(); if (meta.h !== want) return null;
-        ent.info = { url: base + '.opus', meta, book: bookId, ch: ch.n, voice };
-        return ent.info;
-      } catch (e) { return null; }
+      let actual;
+      try { actual = await chapterHash(ch); } catch (e) { return null; }
+      for (const [h, host] of [[want, REC_BASE], [localWant, DRAMA_SUPPLEMENT]]) {
+        if (h !== actual) continue;
+        const base = host + voice + '/' + bookId + '/' + ch.n;
+        try {
+          const r = await fetch(base + '.json'); if (!r.ok) continue;
+          const meta = await r.json(); if (meta.h !== actual) continue;
+          ent.info = { url: base + '.opus', meta, book: bookId, ch: ch.n, voice };
+          return ent.info;
+        } catch (e) {}
+      }
+      return null;
     })().then((i) => { ent.done = true; return i; });
     recCache.set(key, ent); return ent;
   }
@@ -1224,7 +1240,7 @@
     return nb ? { id: nb.id, n: nb.translated[0] } : null;
   }
   function prefetchNext(id, n) {
-    if (!settings.autoNext || !recIndex) return;
+    if (!settings.autoNext || (!recIndex && !localDrama)) return;
     const nx = nextFor(id, n); if (!nx) return;
     loadBook(nx.id).then((bk) => { const c = bk && bk.chapters.find((x) => x.n === nx.n); if (c) recFor(nx.id, c); }).catch(() => {});
   }
@@ -1238,7 +1254,7 @@
     } catch (err) {}
   }
   function updateNarrNote() {
-    const n = $('#plNarrNote'); if (!n || !recIndex) return;
+    const n = $('#plNarrNote'); if (!n || (!recIndex && !localDrama)) return;
     const v = narrVoice();
     if (!v) { n.textContent = 'Reading with your device voice.'; return; }
     if (!readerCtx) { n.textContent = ''; return; }

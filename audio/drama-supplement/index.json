@@ -1,0 +1,31 @@
+{
+  "edition": "original Clay Jar Translation",
+  "voices": {
+    "drama_f": {
+      "genesis": {
+        "36": "0d4db49e489f"
+      },
+      "exodus": {
+        "37": "a447e94fa363",
+        "38": "dd8ae7bf05cd"
+      },
+      "leviticus": {
+        "1": "047604cc8439",
+        "2": "70b7d72e179c"
+      }
+    },
+    "drama_m": {
+      "genesis": {
+        "36": "0d4db49e489f"
+      },
+      "exodus": {
+        "37": "a447e94fa363",
+        "38": "dd8ae7bf05cd"
+      },
+      "leviticus": {
+        "1": "047604cc8439",
+        "2": "70b7d72e179c"
+      }
+    }
+  }
+}
