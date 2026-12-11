@@ -13,7 +13,7 @@
     autoNext: true, sleepChoice: 'off', sleepCustom: 20, narr: '', updatedAt: 0,
   };
   var SLEEP = ['off', '5', '10', '15', '30', '45', '60', '90', 'eoc', 'custom'];
-  var NARR = ['', 'device', 'af_heart', 'am_michael', 'drama_f', 'drama_m', 'dub_es_419', 'dub_pt_br', 'dub_fr'];
+  var NARR = ['', 'device', 'af_heart', 'am_michael', 'drama_f', 'drama_m', 'dub_es_419', 'dub_pt_br', 'dub_fr', 'dub_es_419_m', 'dub_pt_br_m', 'dub_fr_m'];
   var SETTING_FIELDS = ['theme', 'size', 'notes', 'resume', 'rate', 'voice', 'voiceName', 'autoNext', 'sleepChoice', 'sleepCustom', 'narr'];
 
   function num(n, fallback) { return typeof n === 'number' && isFinite(n) ? n : fallback; }
