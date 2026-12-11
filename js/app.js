@@ -945,9 +945,10 @@
     const v = pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
     u.onend = () => { if (tok === au.token && au.playing) stepForward(); };
-    u.onerror = (e) => {
-      if (tok !== au.token) return;
-      if (e && (e.error === 'interrupted' || e.error === 'canceled')) return;
+    u.onerror = () => {
+      if (tok !== au.token || !au.playing) return;
+      // Intentional cancellations already invalidate the token. An unexpected
+      // interruption must not leave playback marked active but stalled.
       pauseAudio(); toast('The voice stopped. Tap play to try again.');
     };
     au.utt = u;                        // keep a reference: Safari can drop an utterance that is garbage-collected mid-speech
@@ -969,7 +970,7 @@
   }
   function startAudio(fromVerse, seekTime) {
     const ctx = readerCtx; if (!ctx) return;
-    clearTimeout(au.rt);
+    au.token++; clearTimeout(au.rt);
     if (SPEECH && (synth.speaking || synth.pending)) { try { synth.cancel(); } catch (e) {} }
     au.items = buildItems({ name: ctx.name }, ctx.ch);
     au.book = ctx.id; au.ch = ctx.ch.n; au.c = 0;
@@ -1029,10 +1030,11 @@
   }
   function finishChapter() {
     if (sl.eoc) { sleepReset(); stopAudio(); toast('Sleep timer: stopped at the end of the chapter.'); return; }
+    if (sl.endAt && sl.endAt <= Date.now()) { sleepFire(); return; }
     const nxt = settings.autoNext ? nextTarget() : null;
     if (!nxt) { stopAudio(); toast('Finished the chapter.'); return; }
     au.advancing = true; au.token++;
-    chainRec(nxt);                      // recordings roll straight into the next chapter, even with the screen locked
+    if (au.playing) chainRec(nxt);                      // recordings roll straight into the next chapter, even with the screen locked
     location.hash = nxt;                // reader() starts the new chapter when it has drawn it
   }
   function updatePlayer() {
@@ -1092,7 +1094,7 @@
   // Natural recordings (Kokoro-82M, Apache-2.0) live in a public dataset. A chapter plays from its recording only when the
   // recording's source-text hash matches the text on screen; otherwise the device voice reads it (see /audio README).
   const REC_BASE = 'https://huggingface.co/datasets/pdoggjoe/clay-jar-translation-audio/resolve/main/';
-  const REC_VOICES = { af_heart: 'Recorded voice, female', am_michael: 'Recorded voice, male', drama_f: 'Dramatized (cast, music, sounds), female narrator', drama_m: 'Dramatized (cast, music, sounds), male narrator' };
+  const REC_VOICES = { am_michael: 'Single narration (male)', af_heart: 'Single narration (female)', drama_m: 'Dramatized (male narrator)', drama_f: 'Dramatized (female narrator)' };
   // A dramatized chapter that is not recorded yet plays in the matching plain recorded voice (and that falls back to the device voice).
   const REC_FALLBACK = { drama_f: 'af_heart', drama_m: 'am_michael' };
   const audioEl = document.createElement('audio');
@@ -1299,7 +1301,7 @@
     if (!v) { n.textContent = 'Reading with your device voice.'; return; }
     if (!readerCtx) { n.textContent = ''; return; }
     const e = recCache.get(v + '/' + readerCtx.id + '/' + readerCtx.ch.n);
-    n.textContent = e && e.done ? (e.info ? (e.fellBack ? 'There is no dramatized recording of this chapter yet, so the regular recorded voice reads it.' : 'A recording is ready for this chapter.') : 'There is no recording of this chapter yet, so your device voice reads it.') : '';
+    n.textContent = e && e.done ? (e.info ? (e.fellBack ? 'Dramatized audio is unavailable for this chapter. Playing ' + REC_VOICES[e.info.voice] + ' instead.' : 'Available for this chapter: ' + REC_VOICES[e.info.voice] + '.') : 'The selected recording is unavailable for this chapter. Your device voice will read it instead.') : '';
   }
   function startNarration(ctx, fromVerse) {
     const e = recFor(ctx.id, ctx.ch);
@@ -1425,8 +1427,11 @@
     if (au.active && au.book === book.id && au.ch === ch.n) markSpeaking();
     if (au.advancing) {
       au.advancing = false;
-      if (au.active && au.mode === 'rec' && au.rec && au.book === book.id && au.ch === ch.n && au.playing) syncRecItems(ch);
-      else if (au.active) { au.playing = true; startAudio(); }
+      // Respect a pause or sleep deadline while the next route was loading.
+      if (sl.endAt && sl.endAt <= Date.now()) sleepFire();
+      if (au.active && au.mode === 'rec' && au.rec && au.book === book.id && au.ch === ch.n) syncRecItems(ch);
+      else if (au.active && au.playing) startAudio();
+      else if (au.active) stopAudio();
     }
     trackPosition();
   }
