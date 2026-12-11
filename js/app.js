@@ -313,7 +313,7 @@
       const sub = ch.subheads && ch.subheads[s] ? `<h3 class="ch-sub">${esc(ch.subheads[s])}</h3>` : '';
       return `${sub}<p${poem ? ' class="poem"' : ''}>${vs}</p>`;
     }).join('');
-    const notes = ch.notes.map((x) => `<li id="note-${x.m}"><span class="m">${x.m}</span><a class="r" href="#/read/${id}/${ch.n}/${x.ref.split(':')[1] || ''}">${esc(x.ref)}</a><span>${mdEm(esc(x.text))}</span></li>`).join('');
+    const notes = ch.notes.map((x) => `<li id="note-${x.m}"><span class="m">${x.m}</span><a class="r" href="#/read/${id}/${ch.n}/${x.ref.split(':')[1] || ''}">${esc(x.ref)}</a><span>${mdEm(esc(x.text))}</span>${spokenNoteButton(id, ch.n, x)}</li>`).join('');
     const bookMeta = cat.books.find((b) => b.id === id);
     setTitle(`${book.name} ${ch.n}`, () => { location.hash = '#/books/' + id; });
     render(`
@@ -336,6 +336,8 @@
         ${!next && bookMeta && bookMeta.translated.length < parseInt(bookMeta.chapterCount, 10) ? `<p class="empty">${esc(book.name)} ${ch.n + 1} and following are coming soon.</p>` : ''}
       </article>`, `${book.name} ${ch.n}`);
     main.querySelectorAll('.fn').forEach((b) => b.addEventListener('click', () => openSheet(notesBy.get(b.dataset.m), b)));
+    main.querySelectorAll('[data-spoken-note]').forEach(bindSpokenNote);
+    stopSpokenNote();
     readerCtx = { id, name: book.name, ch };
     writeLast({ book: id, name: book.name, ch: ch.n, v: verse || 0 });
     afterReaderRender(book, ch, idx, verse);
@@ -348,25 +350,65 @@
   // ---------- Footnote sheet ----------
   const sheet = $('#sheet'), backdrop = $('#sheetBackdrop');
   let lastTrigger = null;
+  let currentSpokenNote = null;
+  function spokenNoteButton(id, n, note) {
+    if (id !== 'genesis' || n !== 1 || !note || note.m !== 'l' || note.ref !== '1:16' || !window.Audio) return '';
+    return ' <button type="button" class="btn" data-spoken-note>Listen to this translator’s note</button>';
+  }
+  function stopSpokenNote() {
+    if (!currentSpokenNote) return;
+    const { media, button } = currentSpokenNote;
+    currentSpokenNote = null;
+    media.pause();
+    button.textContent = 'Listen to this translator’s note';
+  }
+  function bindSpokenNote(button) {
+    button.addEventListener('click', () => {
+      if (currentSpokenNote && currentSpokenNote.button === button) { stopSpokenNote(); return; }
+      stopSpokenNote();
+      if (au.playing) pauseAudio();
+      const media = new Audio('audio/translator-notes/genesis-1-16.mp3');
+      const current = { media, button };
+      currentSpokenNote = current;
+      button.textContent = 'Stop translator’s note';
+      const finish = () => { if (currentSpokenNote === current) stopSpokenNote(); };
+      media.addEventListener('ended', finish, { once: true });
+      media.addEventListener('error', finish, { once: true });
+      const started = media.play();
+      if (started && started.catch) started.catch(finish);
+    });
+  }
   function openSheet(note, trigger) {
     if (!note) return;
     lastTrigger = trigger;
     document.querySelectorAll('.fn.active').forEach((x) => x.classList.remove('active'));
     trigger.classList.add('active');
     $('#sheetRef').textContent = `Note ${note.m} · ${note.ref}`;
-    $('#sheetText').innerHTML = mdEm(esc(note.text));
+    stopSpokenNote();
+    const sheetNote = $('#sheetText');
+    sheetNote.innerHTML = mdEm(esc(note.text)) +
+      (readerCtx ? spokenNoteButton(readerCtx.id, readerCtx.ch.n, note) : '');
+    const play = sheetNote.querySelector('[data-spoken-note]');
+    if (play) bindSpokenNote(play);
     sheet.hidden = false; backdrop.hidden = false;
     $('#sheetClose').focus();
   }
   function closeSheet() {
     if (sheet.hidden) return;
+    stopSpokenNote();
     sheet.hidden = true; backdrop.hidden = true;
     document.querySelectorAll('.fn.active').forEach((x) => x.classList.remove('active'));
     if (lastTrigger && document.body.contains(lastTrigger)) lastTrigger.focus();
   }
   $('#sheetClose').addEventListener('click', closeSheet);
   backdrop.addEventListener('click', closeSheet);
-  sheet.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefault(); $('#sheetClose').focus(); } });
+  sheet.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const close = $('#sheetClose');
+    const play = sheet.querySelector('[data-spoken-note]');
+    e.preventDefault();
+    if (!play || document.activeElement === play) close.focus(); else play.focus();
+  });
 
   // ----- Search -----
   async function search(q) {
@@ -929,6 +971,7 @@
   }
   function startAudio(fromVerse, seekTime) {
     const ctx = readerCtx; if (!ctx) return;
+    stopSpokenNote();
     clearTimeout(au.rt);
     if (SPEECH && (synth.speaking || synth.pending)) { try { synth.cancel(); } catch (e) {} }
     au.items = buildItems({ name: ctx.name }, ctx.ch);
@@ -955,6 +998,7 @@
   }
   function resumeAudio() {            // starts the current sentence again: more dependable on iOS than synth.resume()
     if (!au.active) return;
+    stopSpokenNote();
     if (au.mode === 'rec') return resumeRec();
     au.playing = true; speakNow();
   }
