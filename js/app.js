@@ -348,25 +348,65 @@
   // ---------- Footnote sheet ----------
   const sheet = $('#sheet'), backdrop = $('#sheetBackdrop');
   let lastTrigger = null;
+  let currentSpokenNote = null;
+  function spokenNoteButton(id, n, note) {
+    if (id !== 'genesis' || n !== 1 || !note || note.m !== 'l' || note.ref !== '1:16' || !window.Audio) return '';
+    return ' <button type="button" class="btn" data-spoken-note>Listen to this translator’s note</button>';
+  }
+  function stopSpokenNote() {
+    if (!currentSpokenNote) return;
+    const { media, button } = currentSpokenNote;
+    currentSpokenNote = null;
+    media.pause();
+    button.textContent = 'Listen to this translator’s note';
+  }
+  function bindSpokenNote(button) {
+    button.addEventListener('click', () => {
+      if (currentSpokenNote && currentSpokenNote.button === button) { stopSpokenNote(); return; }
+      stopSpokenNote();
+      if (au.playing) pauseAudio();
+      const media = new Audio('audio/translator-notes/genesis-1-16.mp3');
+      const current = { media, button };
+      currentSpokenNote = current;
+      button.textContent = 'Stop translator’s note';
+      const finish = () => { if (currentSpokenNote === current) stopSpokenNote(); };
+      media.addEventListener('ended', finish, { once: true });
+      media.addEventListener('error', finish, { once: true });
+      const started = media.play();
+      if (started && started.catch) started.catch(finish);
+    });
+  }
   function openSheet(note, trigger) {
     if (!note) return;
     lastTrigger = trigger;
     document.querySelectorAll('.fn.active').forEach((x) => x.classList.remove('active'));
     trigger.classList.add('active');
     $('#sheetRef').textContent = `Note ${note.m} · ${note.ref}`;
+    stopSpokenNote();
     $('#sheetText').innerHTML = mdEm(esc(note.text));
+    const sheetNote = $('#sheetText');
+    if (readerCtx) sheetNote.insertAdjacentHTML('beforeend', spokenNoteButton(readerCtx.id, readerCtx.ch.n, note));
+    const play = sheetNote.querySelector('[data-spoken-note]');
+    if (play) bindSpokenNote(play);
     sheet.hidden = false; backdrop.hidden = false;
     $('#sheetClose').focus();
   }
   function closeSheet() {
     if (sheet.hidden) return;
+    stopSpokenNote();
     sheet.hidden = true; backdrop.hidden = true;
     document.querySelectorAll('.fn.active').forEach((x) => x.classList.remove('active'));
     if (lastTrigger && document.body.contains(lastTrigger)) lastTrigger.focus();
   }
   $('#sheetClose').addEventListener('click', closeSheet);
   backdrop.addEventListener('click', closeSheet);
-  sheet.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefault(); $('#sheetClose').focus(); } });
+  sheet.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const close = $('#sheetClose');
+    const play = sheet.querySelector('[data-spoken-note]');
+    e.preventDefault();
+    if (!play || document.activeElement === play) close.focus(); else play.focus();
+  });
 
   // ----- Search -----
   async function search(q) {
