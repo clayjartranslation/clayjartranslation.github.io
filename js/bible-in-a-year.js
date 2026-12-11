@@ -17,7 +17,51 @@
   var CTB_REC = 'https://huggingface.co/datasets/pdoggjoe/clay-jar-treasure-audio/resolve/main/';
   var REC_FALLBACK = { drama_f: 'af_heart', drama_m: 'am_michael' };
   var SETTINGS_KEY = { cjt: 'cjt-settings', ctb: 'ctb-settings' };
-  var CACHE_VERSION = 'cjt-v361';
+  var CACHE_VERSION = 'cjt-v362';
+  var NARRATION_LABELS = {am_michael: 'Single narration (male)', af_heart: 'Single narration (female)',
+    drama_m: 'Dramatized (male narrator)', drama_f: 'Dramatized (female narrator)'};
+  var SLEEP_PRESETS = [5, 10, 15, 30, 45, 60, 90];
+
+  function createSleepTimer(now, changed, expired) {
+    var deadline = null, endOfPortion = false;
+    function active() { return deadline !== null || endOfPortion; }
+    function clear() {
+      deadline = null;
+      endOfPortion = false;
+      changed('');
+    }
+    function check(portionEnded) {
+      if (!active()) return false;
+      var left = deadline === null ? Infinity : deadline - now();
+      if (left <= 0 || (endOfPortion && portionEnded)) {
+        clear();
+        expired();
+        return true;
+      }
+      if (!endOfPortion) {
+        var seconds = Math.ceil(left / 1000);
+        changed('Sleep in ' + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'));
+      }
+      return false;
+    }
+    function start(choice, minutes) {
+      if (choice === 'off') { clear(); return true; }
+      if (choice === 'portion') {
+        deadline = null;
+        endOfPortion = true;
+        changed('Sleep at the end of this portion');
+        return true;
+      }
+      var raw = String(choice === 'custom' ? minutes : choice).trim();
+      var n = /^\d+$/.test(raw) ? Number(raw) : NaN;
+      if (!(n >= 1 && n <= 600) || (choice !== 'custom' && SLEEP_PRESETS.indexOf(n) < 0)) return false;
+      endOfPortion = false;
+      deadline = now() + n * 60000;
+      check(false);
+      return true;
+    }
+    return {start: start, clear: clear, check: check, active: active};
+  }
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function nyToday(now) {
@@ -425,6 +469,8 @@
       fallbackNotes: [],
       audio: null,
       advancing: false,
+      pendingIndex: null,
+      voice: '',
       meta: null,
       canHighlight: false,
       seekPending: false,
@@ -433,6 +479,19 @@
       lastHighlightKey: '',
       times: []
     };
+
+    var sleepUiTimer = null;
+    var sleep = createSleepTimer(Date.now, function (status) {
+      var statusEl = document.getElementById('biaySleepStatus');
+      if (statusEl && (statusEl.textContent !== status || statusEl.hidden === !!status)) { statusEl.textContent = status; statusEl.hidden = !status; }
+      var cancel = document.getElementById('biaySleepCancel');
+      if (cancel) cancel.hidden = !status;
+      if (!status && sleepUiTimer !== null) { clearInterval(sleepUiTimer); sleepUiTimer = null; }
+    }, function () {
+      pausePlay();
+      var statusEl = document.getElementById('biaySleepStatus');
+      if (statusEl) { statusEl.textContent = 'Sleep timer ended. Playback paused.'; statusEl.hidden = false; }
+    });
 
     function recBase(which) { return which === 'ctb' ? CTB_REC : CJT_REC; }
     function bookUrl(which, id) {
@@ -638,6 +697,7 @@
       var note = noteEl();
       if (note) {
         var bits = [];
+        if (NARRATION_LABELS[player.voice]) bits.push('Narration: ' + NARRATION_LABELS[player.voice] + '.');
         if (player.usedFullChapter) bits.push('A verse range in this day’s readings has no verse timings, so the full chapter is playing.');
         if (player.fallbackNotes.length) bits.push(player.fallbackNotes[player.fallbackNotes.length - 1]);
         if (player.skipped.length && !player.playing && player.i >= player.list.length) bits.push('Skipped ' + player.skipped.join(', ') + ' (no recording yet).');
@@ -664,7 +724,7 @@
     function startClock() {
       stopClock();
       player.clock = setInterval(function () {
-        if (!player.playing || !player.audio) return;
+        if (!player.playing || !player.audio || sleep.check(false)) return;
         var a = player.audio;
         if (player.seekPending) {
           if (seekHasLanded(a)) {
@@ -707,7 +767,7 @@
         advance(1, false);
       });
       a.addEventListener('timeupdate', function () {
-        if (player.advancing) return;
+        if (sleep.check(false) || player.advancing) return;
         if (player.seekPending) {
           if (seekHasLanded(a)) {
             player.seekPending = false;
@@ -733,17 +793,21 @@
     }
 
     async function playIndex(i, fromStart) {
+      if (sleep.check(false)) return;
       var tok = ++player.token;
       player.advancing = true;
+      player.pendingIndex = i;
       var settings = readSettings(site);
       var list = player.list;
       while (i >= 0 && i < list.length) {
         var seg = list[i];
         var info = null;
         try { info = await resolveAudio(seg, settings); } catch (e) { info = null; }
-        if (tok !== player.token) return;
+        if (tok !== player.token || sleep.check(false)) return;
         if (info) {
+          player.pendingIndex = null;
           player.i = i;
+          player.voice = info.voice;
           if (info.usedFullChapter) player.usedFullChapter = true;
           if (info.fellBackToCjt) {
             player.fallbackNotes.push(seg.label + ' is playing from the Clay Jar Translation recording.');
@@ -839,9 +903,13 @@
         }
         player.skipped.push(seg.label);
         i += 1;
+        player.pendingIndex = i;
         fromStart = true;
       }
       player.i = Math.max(0, list.length - 1);
+      player.pendingIndex = null;
+      sleep.clear();
+      stopClock();
       player.playing = false;
       player.advancing = false;
       try { ensureAudio().pause(); } catch (e) {}
@@ -866,6 +934,10 @@
     function advance(dir, manual) {
       if (player.advancing && !manual) return;
       var next = player.i + (dir || 1);
+      if (!manual && sleep.check(true)) {
+        if (next < player.list.length) player.pendingIndex = next;
+        return;
+      }
       player.advancing = true;
       if (manual || next < 0 || next >= player.list.length) {
         try { ensureAudio().pause(); } catch (e) {}
@@ -880,6 +952,8 @@
       }
       if (next >= player.list.length) {
         player.token += 1;
+        player.pendingIndex = null;
+        sleep.clear();
         player.playing = false;
         player.advancing = false;
         player.clipEnd = null;
@@ -899,6 +973,8 @@
     }
 
     function pausePlay() {
+      player.token += 1;
+      player.advancing = false;
       player.playing = false;
       stopClock();
       try { ensureAudio().pause(); } catch (e) {}
@@ -907,13 +983,18 @@
     }
 
     function resumePlay() {
-      if (!player.list.length) return;
+      if (!player.list.length || sleep.check(false)) return;
+      if (!sleep.active()) sleep.clear();
+      if (player.pendingIndex !== null) { playIndex(player.pendingIndex, true); return; }
       var audio = ensureAudio();
       if (audio.getAttribute('data-src')) {
+        var tok = ++player.token;
+        audio.setAttribute('data-play-token', String(tok));
         player.playing = true;
         updateUi();
+        startClock();
         var pr = audio.play();
-        if (pr && pr.catch) pr.catch(function () { player.playing = false; updateUi(); });
+        if (pr && pr.catch) pr.catch(function () { if (tok === player.token) pausePlay(); });
         return;
       }
       playIndex(player.i, false);
@@ -921,6 +1002,8 @@
 
     function stopPlay() {
       player.token += 1;
+      player.pendingIndex = null;
+      sleep.clear();
       player.playing = false;
       player.advancing = false;
       player.clipEnd = null;
@@ -943,6 +1026,7 @@
 
 
     function startFrom(kind) {
+      if (!sleep.active()) sleep.clear();
       var list = player.list;
       var i = 0;
       if (kind) {
@@ -971,6 +1055,29 @@
       if (next) next.addEventListener('click', function () { skip(1); });
       var stop = document.getElementById('biayStop');
       if (stop) stop.addEventListener('click', function () { stopPlay(); });
+      var choice = document.getElementById('biaySleepChoice');
+      var custom = document.getElementById('biaySleepCustom');
+      var min = document.getElementById('biaySleepMin');
+      var err = document.getElementById('biaySleepError');
+      min.value = String(readSettings(site).sleepCustom || 20);
+      function applySleep() {
+        var ok = sleep.start(choice.value, min.value);
+        err.hidden = ok;
+        if (ok && sleep.active() && sleepUiTimer === null) {
+          sleepUiTimer = setInterval(function () { sleep.check(false); }, 500);
+        }
+      }
+      choice.addEventListener('change', function () {
+        custom.hidden = choice.value !== 'custom';
+        err.hidden = true;
+        if (choice.value === 'off') sleep.clear();
+      });
+      document.getElementById('biaySleepStart').addEventListener('click', applySleep);
+      document.getElementById('biaySleepCancel').addEventListener('click', function () {
+        sleep.clear(); err.hidden = true;
+      });
+      min.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); applySleep(); } });
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) sleep.check(false); });
       Array.prototype.forEach.call(document.querySelectorAll('[data-biay-play]'), function (btn) {
         btn.addEventListener('click', function () { startFrom(btn.getAttribute('data-biay-play')); });
       });
@@ -992,6 +1099,18 @@
         '<button type="button" class="btn" id="biayStop">Stop</button>' +
         '</div>' +
         '<p class="muted" id="biayNote"></p>' +
+        '<p class="muted">Recorded readings follow your chapter reader’s narration setting when available.</p>' +
+        '<details class="pl-sleep"><summary>Sleep timer</summary>' +
+        '<label for="biaySleepChoice">Stop after</label> <select id="biaySleepChoice">' +
+        '<option value="off">Off</option>' +
+        SLEEP_PRESETS.map(function (m) { return '<option value="' + m + '">' + m + ' minutes</option>'; }).join('') +
+        '<option value="portion">End of current portion</option><option value="custom">Custom…</option></select>' +
+        '<div id="biaySleepCustom" hidden><label for="biaySleepMin">Minutes (1 to 600)</label> ' +
+        '<input type="number" id="biaySleepMin" inputmode="numeric" min="1" max="600" step="1" enterkeyhint="done"></div>' +
+        '<p id="biaySleepError" class="muted" role="alert" hidden>Enter a whole number from 1 to 600 minutes.</p>' +
+        '<button type="button" class="btn" id="biaySleepStart">Set timer</button> ' +
+        '<button type="button" class="btn" id="biaySleepCancel" hidden>Cancel timer</button></details>' +
+        '<p id="biaySleepStatus" class="muted" hidden></p>' +
         '</div></div>';
     }
 
@@ -1117,6 +1236,7 @@
     mergeBooks: mergeBooks,
     bookNeedsFallback: bookNeedsFallback,
     chosenVoice: chosenVoice,
+    createSleepTimer: createSleepTimer,
     mount: mount
   };
 });
