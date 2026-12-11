@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const dubs = require('../js/audio-dubs.js');
+const { isDub } = dubs;
 const source = fs.readFileSync('js/app.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const excerpt = (start, end) => {
@@ -10,13 +12,13 @@ const excerpt = (start, end) => {
 };
 
 const chapter = {n: 2}, book = {id: 'genesis'};
-function transition({playing = true, deadline = 0, alreadyChained = false, autoNext = true, eoc = false} = {}) {
+function transition({playing = true, deadline = 0, alreadyChained = false, autoNext = true, eoc = false, dub = false, dubNext = false} = {}) {
   const calls = [];
-  const au = {active: true, advancing: false, mode: alreadyChained ? 'rec' : 'tts', rec: alreadyChained,
+  const au = {active: true, advancing: false, mode: alreadyChained ? 'rec' : 'tts', rec: dub ? {voice: "dub_es_419"} : alreadyChained,
     book: book.id, ch: alreadyChained ? 2 : 1, playing, token: 0};
   const sl = {endAt: deadline, eoc};
   const location = {hash: '#/read/genesis/1'};
-  const c = vm.createContext({au, sl, location, Date: {now: () => 1000}, settings: {autoNext},
+  const c = vm.createContext({isDub, dubs, dubCatalog: dubNext ? {voices: {dub_es_419: {genesis: {2: "aaaa1111bbbb"}}}} : null, au, sl, location, Date: {now: () => 1000}, settings: {autoNext},
     nextTarget: () => '#/read/genesis/2', chainRec: () => calls.push('chain'),
     startAudio: () => calls.push('start'), syncRecItems: () => calls.push('sync'),
     sleepFire: () => {calls.push('sleep'); sl.endAt = 0; au.playing = false;},
@@ -49,6 +51,12 @@ t = transition({eoc: true}); t.finish();
 assert.deepEqual(t.calls, ['clear sleep', 'stop']);
 t = transition({autoNext: false}); t.finish();
 assert.deepEqual(t.calls, ['stop']);
+t = transition({dub: true}); t.finish();
+assert.deepEqual(t.calls, ['stop']);
+assert.equal(t.location.hash, '#/read/genesis/1');
+t = transition({dub: true, dubNext: true}); t.finish(); t.render();
+assert.deepEqual(t.calls, ['chain', 'start']);
+assert.equal(t.location.hash, '#/read/genesis/2');
 
 function element(value) {return {value, hidden: false, textContent: '', events: {},
   addEventListener(type, fn) {this.events[type] = fn;}};}
@@ -150,7 +158,7 @@ async function checkColdChapterResume() {
     const sleepState = {endAt: 0};
     const entry = {info: null, done: false, promise: new Promise(r => {resolve = r;})};
     const c = vm.createContext({
-      au: state, audioEl: audio, navigator: {}, recFor: () => entry, SPEECH: false, updatePlayer(){}, toast(){},
+      isDub, settings: {}, au: state, audioEl: audio, navigator: {}, recFor: () => entry, SPEECH: false, updatePlayer(){}, toast(){},
       sl: sleepState, Date: {now: () => 1000}, sleepFire() {sleepState.endAt = 0; c.pauseRec();},
       startAudio(fromVerse, seek) {
         assert.equal(fromVerse, 2);
