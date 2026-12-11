@@ -836,7 +836,7 @@
   const SPEECH = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   const synth = SPEECH ? window.speechSynthesis : null;
   const sl = { endAt: 0, eoc: false, fading: false, iv: 0, volOk: null };   // sleep timer state
-  const au = { active: false, playing: false, items: [], i: 0, c: 0, token: 0, advancing: false, utt: null, t0: 0, book: null, ch: null, voices: [], rt: 0, lastEl: null, mode: 'tts', rec: null, times: [], switching: false };
+  const au = { active: false, playing: false, items: [], i: 0, c: 0, token: 0, advancing: false, utt: null, t0: 0, book: null, ch: null, voices: [], rt: 0, lastEl: null, mode: 'tts', rec: null, waitingRec: null, times: [], switching: false };
   const player = $('#player');
 
   function chunkText(text) {
@@ -970,6 +970,7 @@
   }
   function startAudio(fromVerse, seekTime) {
     const ctx = readerCtx; if (!ctx) return;
+    au.waitingRec = null;
     au.token++; clearTimeout(au.rt);
     if (SPEECH && (synth.speaking || synth.pending)) { try { synth.cancel(); } catch (e) {} }
     au.items = buildItems({ name: ctx.name }, ctx.ch);
@@ -1106,7 +1107,7 @@
     const it = au.items[au.i];
     const prev = readJSON('cjt-audio');
     let time = 0;
-    try { if (au.mode === 'rec' && !isNaN(audioEl.currentTime)) time = Math.round(audioEl.currentTime * 10) / 10; } catch (e) {}
+    try { if (au.mode === 'rec' && au.rec && !isNaN(audioEl.currentTime)) time = Math.round(audioEl.currentTime * 10) / 10; } catch (e) {}
     const next = {
       book: au.book,
       name: (catalog && (catalog.books.find((b) => b.id === au.book) || {}).name) || prev.name || '',
@@ -1308,9 +1309,15 @@
     if (!e || (e.done && !e.info)) { au.mode = 'tts'; return false; }
     au.mode = 'rec';
     if (e.info) { playRec(e.info, fromVerse); return true; }
-    const tok = ++au.token;                                             // still checking the recording: wait for it
+    // This element still has the previous chapter's URL until lookup finishes.
+    au.rec = null; au.times = []; au.spk = '';
+    au.waitingRec = { fromVerse };
+    if (!audioEl.paused) { try { audioEl.pause(); } catch (e) {} }
+    const tok = ++au.token;
     e.promise.then((info) => {
       if (tok !== au.token || !au.active) return;
+      if (sl.endAt && sl.endAt <= Date.now()) { sleepFire(); return; }
+      au.waitingRec = null;
       if (info) playRec(info, fromVerse); else { au.mode = 'tts'; if (SPEECH) speakNow(); else stopAudio(); }
     });
     return true;
@@ -1336,18 +1343,21 @@
   }
   function pauseRec() { au.playing = false; au.token++; try { audioEl.pause(); } catch (e) {} updatePlayer(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; }
   function resumeRec() {
+    if (au.waitingRec) return startAudio(au.waitingRec.fromVerse, au.pendingSeek);
     au.playing = true; updatePlayer();
     const pr = audioEl.play();
     if (pr && pr.catch) pr.catch(() => { pauseRec(); toast('The recording could not start. Tap play to try again.'); });
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
   }
   function stopRec() {
+    au.waitingRec = null;
     if (au.mode !== 'rec' && !au.rec) return;
     try { audioEl.pause(); } catch (e) {}
     au.mode = 'tts'; au.rec = null; au.times = []; au.spk = '';
     if ('mediaSession' in navigator) { try { navigator.mediaSession.playbackState = 'none'; } catch (e) {} }
   }
   function skipRec(dir) {
+    if (au.waitingRec) return;
     let k = au.i + dir;
     const cur = au.items[au.i];
     if (dir < 0 && cur && cur.kind === 'verse' && au.times[au.i] != null && audioEl.currentTime - au.times[au.i] > 2.5) k = au.i;   // first tap goes back to the start of this verse
@@ -1397,13 +1407,13 @@
     for (let i = 0; i < au.times.length; i++) if (au.times[i] != null && au.times[i] <= t) k = i;
     if (k >= 0 && k !== au.i) { au.i = k; markSpeaking(); updatePlayer(); }
   });
-  audioEl.addEventListener('ended', () => { if (au.mode === 'rec' && au.active && au.playing) finishChapter(); });
+  audioEl.addEventListener('ended', () => { if (au.mode === 'rec' && au.rec && au.active && au.playing) finishChapter(); });
   audioEl.addEventListener('pause', () => {            // lock screen, headphones, a phone call
-    if (au.mode === 'rec' && au.active && au.playing && !audioEl.ended && !au.switching) { au.playing = false; saveAudioPosition(true); updatePlayer(); }
+    if (au.mode === 'rec' && au.rec && au.active && au.playing && !audioEl.ended && !au.switching) { au.playing = false; saveAudioPosition(true); updatePlayer(); }
   });
-  audioEl.addEventListener('play', () => { if (au.mode === 'rec' && au.active && !au.playing) { au.playing = true; updatePlayer(); } });
+  audioEl.addEventListener('play', () => { if (au.mode === 'rec' && au.rec && au.active && !au.playing && !audioEl.paused) { au.playing = true; updatePlayer(); } });
   audioEl.addEventListener('error', () => {            // the recording is unreachable: carry on with the device voice
-    if (au.mode !== 'rec' || !au.active) return;
+    if (au.mode !== 'rec' || !au.rec || !au.active) return;
     const was = au.playing; au.mode = 'tts'; au.rec = null; au.times = [];
     if (SPEECH && was) { au.items = au.items.length ? au.items : buildItems({ name: readerCtx.name }, readerCtx.ch); speakNow(); }
     else { stopAudio(); toast('The recording could not be loaded.'); }

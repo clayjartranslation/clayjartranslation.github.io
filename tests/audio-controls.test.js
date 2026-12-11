@@ -139,3 +139,52 @@ async function checkReadingPlanSleep() {
   console.log('Original reading-plan sleep timers pause pending transitions without replaying a portion.');
 }
 checkReadingPlanSleep().catch(err => { console.error(err); process.exitCode = 1; });
+
+async function checkColdChapterResume() {
+  async function scenario(mode) {
+    const next = {id: 'genesis', ch: {n: 2}};
+    const state = {active: true, playing: true, mode: 'rec', rec: {url: 'genesis-1.opus'}, token: 0, pendingSeek: 3};
+    const audio = {src: 'genesis-1.opus', paused: true, played: [],
+      pause(){this.paused = true;}, play(){this.paused = false; this.played.push(this.src); return Promise.resolve();}};
+    let resolve;
+    const sleepState = {endAt: 0};
+    const entry = {info: null, done: false, promise: new Promise(r => {resolve = r;})};
+    const c = vm.createContext({
+      au: state, audioEl: audio, navigator: {}, recFor: () => entry, SPEECH: false, updatePlayer(){}, toast(){},
+      sl: sleepState, Date: {now: () => 1000}, sleepFire() {sleepState.endAt = 0; c.pauseRec();},
+      startAudio(fromVerse, seek) {
+        assert.equal(fromVerse, 2);
+        assert.equal(seek, 3);
+        state.playing = true;
+        return c.startNarration(next, fromVerse);
+      },
+      playRec(newInfo, fromVerse){
+        assert.equal(fromVerse, 2);
+        state.rec = newInfo;
+        audio.src = newInfo.url;
+        return audio.play();
+      }
+    });
+    vm.runInContext(excerpt('  function startNarration(ctx, fromVerse)', '  const recTimes =') +
+      excerpt('  function pauseRec()', '  function stopRec()'), c);
+    assert.equal(c.startNarration(next, 2), true);
+    if (mode === 'resume') {
+      c.pauseRec();
+      c.resumeRec();
+      assert.deepEqual(audio.played, [], 'Resuming an uncached chapter must not replay the previous chapter');
+    }
+    if (mode === 'pause') c.pauseRec();
+    if (mode === 'timer') sleepState.endAt = 999;
+    entry.info = {url: 'genesis-2.opus'};
+    entry.done = true;
+    resolve(entry.info);
+    await entry.promise;
+    await Promise.resolve();
+    const shouldPlay = mode === 'resume' || mode === 'continue';
+    assert.deepEqual(audio.played, shouldPlay ? ['genesis-2.opus'] : []);
+    assert.equal(state.playing, shouldPlay);
+  }
+  for (const mode of ['continue','resume','pause','timer']) await scenario(mode);
+  console.log('Cold narration begins or resumes only the correct chapter and respects pause and sleep.');
+}
+checkColdChapterResume().catch(err => { console.error(err); process.exitCode = 1; });
