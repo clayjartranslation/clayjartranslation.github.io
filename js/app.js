@@ -313,7 +313,7 @@
       const sub = ch.subheads && ch.subheads[s] ? `<h3 class="ch-sub">${esc(ch.subheads[s])}</h3>` : '';
       return `${sub}<p${poem ? ' class="poem"' : ''}>${vs}</p>`;
     }).join('');
-    const notes = ch.notes.map((x) => `<li id="note-${x.m}"><span class="m">${x.m}</span><a class="r" href="#/read/${id}/${ch.n}/${x.ref.split(':')[1] || ''}">${esc(x.ref)}</a><span>${mdEm(esc(x.text))}</span>${spokenNoteButton(id, ch.n, x)}</li>`).join('');
+    const notes = ch.notes.map((x) => `<li id="note-${x.m}"><span class="m">${x.m}</span><a class="r" href="#/read/${id}/${ch.n}/${x.ref.split(':')[1] || ''}">${esc(x.ref)}</a><span>${mdEm(esc(x.text))}</span></li>`).join('');
     const bookMeta = cat.books.find((b) => b.id === id);
     setTitle(`${book.name} ${ch.n}`, () => { location.hash = '#/books/' + id; });
     render(`
@@ -336,8 +336,6 @@
         ${!next && bookMeta && bookMeta.translated.length < parseInt(bookMeta.chapterCount, 10) ? `<p class="empty">${esc(book.name)} ${ch.n + 1} and following are coming soon.</p>` : ''}
       </article>`, `${book.name} ${ch.n}`);
     main.querySelectorAll('.fn').forEach((b) => b.addEventListener('click', () => openSheet(notesBy.get(b.dataset.m), b)));
-    main.querySelectorAll('[data-spoken-note]').forEach(bindSpokenNote);
-    stopSpokenNote();
     readerCtx = { id, name: book.name, ch };
     writeLast({ book: id, name: book.name, ch: ch.n, v: verse || 0 });
     afterReaderRender(book, ch, idx, verse);
@@ -385,9 +383,9 @@
     trigger.classList.add('active');
     $('#sheetRef').textContent = `Note ${note.m} · ${note.ref}`;
     stopSpokenNote();
+    $('#sheetText').innerHTML = mdEm(esc(note.text));
     const sheetNote = $('#sheetText');
-    sheetNote.innerHTML = mdEm(esc(note.text)) +
-      (readerCtx ? spokenNoteButton(readerCtx.id, readerCtx.ch.n, note) : '');
+    if (readerCtx) sheetNote.insertAdjacentHTML('beforeend', spokenNoteButton(readerCtx.id, readerCtx.ch.n, note));
     const play = sheetNote.querySelector('[data-spoken-note]');
     if (play) bindSpokenNote(play);
     sheet.hidden = false; backdrop.hidden = false;
@@ -971,7 +969,6 @@
   }
   function startAudio(fromVerse, seekTime) {
     const ctx = readerCtx; if (!ctx) return;
-    stopSpokenNote();
     clearTimeout(au.rt);
     if (SPEECH && (synth.speaking || synth.pending)) { try { synth.cancel(); } catch (e) {} }
     au.items = buildItems({ name: ctx.name }, ctx.ch);
@@ -998,7 +995,6 @@
   }
   function resumeAudio() {            // starts the current sentence again: more dependable on iOS than synth.resume()
     if (!au.active) return;
-    stopSpokenNote();
     if (au.mode === 'rec') return resumeRec();
     au.playing = true; speakNow();
   }
