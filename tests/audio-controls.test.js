@@ -85,3 +85,57 @@ assert.deepEqual({...catalog.REC_VOICES}, {
 assert.deepEqual({...catalog.REC_FALLBACK}, {drama_f: 'af_heart', drama_m: 'am_michael'});
 assert.match(source, /Playing '\s*\+ REC_VOICES\[e\.info\.voice\]/);
 console.log('Original audio controls preserve narration choices, autoplay, pauses, and timed stops.');
+
+const biay = require('../js/bible-in-a-year.js');
+const src = fs.readFileSync('js/bible-in-a-year.js', 'utf8');
+const biaySlice = (a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a) + a.length));
+async function checkReadingPlanSleep() {
+  let clock = 0, expiry = 0;
+  const labels = [];
+  const timer = biay.createSleepTimer(() => clock, s => labels.push(s), () => expiry++);
+  assert.equal(timer.start('custom','1.5'), false);
+  assert.equal(timer.start('custom','0'), false);
+  assert.equal(timer.start('custom','601'), false);
+  assert.equal(timer.start('25'), false);
+  assert.equal(timer.start('custom','600'), true);
+  assert.equal(labels.at(-1), 'Sleep in 600:00');
+  clock = 35999999; assert.equal(timer.check(), false);
+  clock++; assert.equal(timer.check(), true);
+  assert.equal(timer.check(), false);
+  assert.equal(expiry, 1);
+  assert.equal(timer.start('15'), true);
+  assert.equal(labels.at(-1), 'Sleep in 15:00');
+  timer.clear();
+  assert.equal(timer.start('portion'), true);
+  assert.equal(timer.check(false), false);
+  assert.equal(timer.check(true), true);
+  assert.equal(expiry, 2);
+
+  const audio = {pauseCalls: 0, playCalls: 0, pause() { this.pauseCalls++; }, play() { this.playCalls++; }};
+  const player = {token: 0, i: 0, advancing: false, playing: true, list: [{},{}]};
+  let release;
+  const raceTimer = biay.createSleepTimer(() => clock, () => {}, () => c.pausePlay());
+  const c = vm.createContext({player, sleep: raceTimer, navigator: {}, ensureAudio: () => audio,
+    readSettings: () => ({}), site: 'cjt', stopClock(){}, updateUi(){},
+    resolveAudio: () => new Promise(resolve => {release = resolve;})});
+  vm.runInContext(biaySlice('    async function playIndex(', '    function prefetch(') +
+    biaySlice('    function pausePlay()', '    function resumePlay()'), c);
+  assert.equal(raceTimer.start('custom','1'), true);
+  const playing = c.playIndex(1, true);
+  assert.equal(player.pendingIndex, 1);
+  assert.equal(player.advancing, true);
+  clock += 60000;
+  // The next portion lookup completes after the deadline. No interval callback is needed to catch it.
+  release({voice:'af_heart'});
+  await playing;
+  assert.equal(player.pendingIndex, 1, 'Resume must still know which portion was loading');
+  assert.equal(player.playing, false);
+  assert.equal(player.advancing, false);
+  assert.equal(audio.pauseCalls, 1);
+  assert.equal(audio.playCalls, 0);
+
+  assert.match(src, /id="biaySleepMin"[^>]*min="1"\s+max="600"/);
+  assert.match(src, /id="biayPlayDay">Play today’s readings/);
+  console.log('Original reading-plan sleep timers pause pending transitions without replaying a portion.');
+}
+checkReadingPlanSleep().catch(err => { console.error(err); process.exitCode = 1; });
