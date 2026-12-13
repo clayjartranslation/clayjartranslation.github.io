@@ -70,12 +70,17 @@ assert.strictEqual(pick(2026, 11, 16, '11-18').mode, 'requested');
 assert.strictEqual(pick(2026, 11, 16, '11-18').entry.date, '11-18');
 assert.strictEqual(pick(2026, 11, 13, '13-40').mode, 'today');
 assert.strictEqual(pick(2026, 11, 13, '13-40').invalidRequest, true);
-assert.strictEqual(pick(2026, 11, 13, '03-02').invalidRequest, true);
-assert.strictEqual(pick(2026, 11, 13, '03-02').entry.date, '11-13');
+assert.strictEqual(pick(2026, 11, 13, '03-09').invalidRequest, true);
+assert.strictEqual(pick(2026, 11, 13, '03-09').entry.date, '11-13');
 assert.strictEqual(pick(2026, 1, 1, null).entry.date, '01-01');
 assert.strictEqual(pick(2026, 3, 1, null).mode, 'today');
 assert.strictEqual(pick(2026, 3, 1, null).entry.date, '03-01');
-assert.strictEqual(pick(2026, 7, 1, null).entry.date, '03-01');
+assert.strictEqual(pick(2026, 7, 1, null).entry.date, '03-08');
+for (let day = 2; day <= 8; day++) {
+  const date = '03-0' + day;
+  assert.strictEqual(pick(2027, 3, day, null).entry.date, date);
+  assert.strictEqual(pick(2026, 11, 13, date).entry.date, date);
+}
 assert.strictEqual(pick(2026, 12, 15, null).entry.date, '12-15');
 assert.strictEqual(pick(2027, 2, 10, null).entry.date, '02-10');
 assert.strictEqual(pick(2027, 2, 15, null).entry.date, '02-15');
