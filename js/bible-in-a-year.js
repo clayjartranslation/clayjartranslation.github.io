@@ -17,7 +17,7 @@
   var CTB_REC = 'https://huggingface.co/datasets/pdoggjoe/clay-jar-treasure-audio/resolve/main/';
   var REC_FALLBACK = { drama_f: 'af_heart', drama_m: 'am_michael' };
   var SETTINGS_KEY = { cjt: 'cjt-settings', ctb: 'ctb-settings' };
-  var CACHE_VERSION = 'cjt-v366';
+  var CACHE_VERSION = 'cjt-v367';
   var NARRATION_LABELS = {am_michael: 'Single narration (male)', af_heart: 'Single narration (female)',
     drama_m: 'Dramatized (male narrator)', drama_f: 'Dramatized (female narrator)'};
   var SLEEP_PRESETS = [5, 10, 15, 30, 45, 60, 90];
@@ -310,12 +310,15 @@
   function highlightForPlayback(meta, currentTime, startV, endV, opts) {
     opts = opts || {};
     if (opts.usedFullChapter) return null;
-    if (!timingsReliable(meta, startV, endV)) return null;
+    if (!timingsOrdered(meta, startV, endV)) return null;
     if (!inClipWindow(currentTime, opts.clipStart, opts.clipEnd)) return null;
     var items = portionItems(meta, startV, endV);
     var times = recTimes(meta, items);
     var k = itemIndexAtTime(times, currentTime);
     if (k < 0) return null;
+    // An absent cue cannot tell us where the next verse starts. Don't keep
+    // the previous mark through that gap; resume at the next known cue.
+    if (k + 1 < times.length && (times[k + 1] == null || !isFinite(times[k + 1]))) return null;
     return items[k];
   }
 
@@ -819,7 +822,7 @@
           player.clipStart = start;
           player.clipEnd = info.end;
           player.clipUsedFull = !!info.usedFullChapter;
-          player.canHighlight = timingsReliable(player.meta, seg.startV, seg.endV) && !info.usedFullChapter;
+          player.canHighlight = timingsOrdered(player.meta, seg.startV, seg.endV) && !info.usedFullChapter;
           player.times = recTimes(player.meta, portionItems(player.meta, seg.startV, seg.endV));
           player.seekPending = start > 0.15;
           player.seekIssuedAt = 0;

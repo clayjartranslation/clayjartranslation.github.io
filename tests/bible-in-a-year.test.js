@@ -349,4 +349,13 @@ assert.strictEqual(corruptWin.start, 0);
 assert.strictEqual(corruptWin.end, null);
 assert.strictEqual(corruptWin.usedFullChapter, true);
 
+
+// A missing cue must not suppress the rest of the chapter or mis-mark the gap.
+const sparseDrama = {v: {'1':2.95, '2':6.49, '3':16.59, '5':27.84, '6':35.29}};
+assert.deepStrictEqual(biay.highlightForPlayback(sparseDrama, 11.55, 1, 6), {kind:'verse',v:2});
+assert.strictEqual(biay.highlightForPlayback(sparseDrama, 20, 1, 6), null);
+assert.deepStrictEqual(biay.highlightForPlayback(sparseDrama, 28, 1, 6), {kind:'verse',v:5});
+assert.strictEqual(biay.highlightForPlayback({v:{1:7,2:3,3:9}},8,1,3),null);
+assert.strictEqual(biay.highlightForPlayback(sparseDrama, 11.55, 1, 6, {usedFullChapter:true}), null);
+
 console.log('bible-in-a-year tests ok');
