@@ -17,7 +17,7 @@
   var CTB_REC = 'https://huggingface.co/datasets/pdoggjoe/clay-jar-treasure-audio/resolve/main/';
   var REC_FALLBACK = { drama_f: 'af_heart', drama_m: 'am_michael' };
   var SETTINGS_KEY = { cjt: 'cjt-settings', ctb: 'ctb-settings' };
-  var CACHE_VERSION = 'cjt-v368';
+  var CACHE_VERSION = 'cjt-v369';
   var NARRATION_LABELS = {am_michael: 'Single narration (male)', af_heart: 'Single narration (female)',
     drama_m: 'Dramatized (male narrator)', drama_f: 'Dramatized (female narrator)'};
   var SLEEP_PRESETS = [5, 10, 15, 30, 45, 60, 90];
@@ -451,9 +451,11 @@
   }
 
   function correctedRecordingBase(edition, voice, book, chapter, hash) {
-    return edition === 'cjt' && voice === 'af_heart' && book === 'revelation' &&
-      chapter === 2 && hash === '3f217acc5d83'
-      ? 'audio/corrections/af-heart-revelation-2-425d3717ed40' : '';
+    if (edition !== 'cjt' || voice !== 'af_heart' || book !== 'revelation') return '';
+    if (chapter === 1 && hash === '83d29827b3dc') return 'audio/corrections/af-heart-revelation-1-915b14c60713';
+    if (chapter === 2 && hash === '3f217acc5d83') return 'audio/corrections/af-heart-revelation-2-425d3717ed40';
+    if (chapter === 3 && hash === '0c4295d0db60') return 'audio/corrections/af-heart-revelation-3-b908bfa6faac';
+    return '';
   }
 
   function chapterHashText(ch) {
