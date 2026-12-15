@@ -371,3 +371,19 @@ console.log('bible-in-a-year tests ok');
     assertCorrection.equal(api.correctedRecordingBase(...changed), '');
   }
 }
+
+{
+  const api = require('../js/bible-in-a-year.js');
+  const assertCorrection = require('node:assert/strict');
+  for (const [chapter, textHash, audioHash] of [
+    [1, '83d29827b3dc', '915b14c60713'],
+    [3, '0c4295d0db60', 'b908bfa6faac']
+  ]) {
+    const args = ['cjt', 'af_heart', 'revelation', chapter, textHash];
+    assertCorrection.equal(api.correctedRecordingBase(...args), 'audio/corrections/af-heart-revelation-' + chapter + '-' + audioHash);
+    for (const [i, wrong] of ['ctb', 'am_michael', 'genesis', 4, '3f217acc5d83'].entries()) {
+      const changed = args.slice(); changed[i] = wrong;
+      assertCorrection.equal(api.correctedRecordingBase(...changed), '');
+    }
+  }
+}
