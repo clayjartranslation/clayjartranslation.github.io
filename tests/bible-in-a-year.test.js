@@ -359,3 +359,15 @@ assert.strictEqual(biay.highlightForPlayback({v:{1:7,2:3,3:9}},8,1,3),null);
 assert.strictEqual(biay.highlightForPlayback(sparseDrama, 11.55, 1, 6, {usedFullChapter:true}), null);
 
 console.log('bible-in-a-year tests ok');
+
+// Match the resolved narration, original edition and exact source revision.
+{
+  const api = require('../js/bible-in-a-year.js');
+  const assertCorrection = require('node:assert/strict');
+  const args = ['cjt', 'af_heart', 'revelation', 2, '3f217acc5d83'];
+  assertCorrection.equal(api.correctedRecordingBase(...args), 'audio/corrections/af-heart-revelation-2-425d3717ed40');
+  for (const [i, wrong] of ['ctb', 'am_michael', 'genesis', 3, 'ffffffffffff'].entries()) {
+    const changed = args.slice(); changed[i] = wrong;
+    assertCorrection.equal(api.correctedRecordingBase(...changed), '');
+  }
+}

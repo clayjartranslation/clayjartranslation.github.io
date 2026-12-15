@@ -17,7 +17,7 @@
   var CTB_REC = 'https://huggingface.co/datasets/pdoggjoe/clay-jar-treasure-audio/resolve/main/';
   var REC_FALLBACK = { drama_f: 'af_heart', drama_m: 'am_michael' };
   var SETTINGS_KEY = { cjt: 'cjt-settings', ctb: 'ctb-settings' };
-  var CACHE_VERSION = 'cjt-v367';
+  var CACHE_VERSION = 'cjt-v368';
   var NARRATION_LABELS = {am_michael: 'Single narration (male)', af_heart: 'Single narration (female)',
     drama_m: 'Dramatized (male narrator)', drama_f: 'Dramatized (female narrator)'};
   var SLEEP_PRESETS = [5, 10, 15, 30, 45, 60, 90];
@@ -450,6 +450,12 @@
     return Array.from(new Uint8Array(d)).slice(0, 6).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
   }
 
+  function correctedRecordingBase(edition, voice, book, chapter, hash) {
+    return edition === 'cjt' && voice === 'af_heart' && book === 'revelation' &&
+      chapter === 2 && hash === '3f217acc5d83'
+      ? 'audio/corrections/af-heart-revelation-2-425d3717ed40' : '';
+  }
+
   function chapterHashText(ch) {
     return ch.verses.map(function (v) { return v.text; }).join('\n') + (ch.title ? '\n' + ch.title : '');
   }
@@ -534,10 +540,21 @@
       var h = await sha12(chapterHashText(ch));
       if (h !== want) return null;
       var base = recBase(which) + v + '/' + seg.book + '/' + seg.ch;
-      var res = await fetch(base + '.json', { cache: 'no-cache' });
-      if (!res.ok) return null;
-      var meta = await res.json();
-      if (meta.h !== want) return null;
+      var correction = correctedRecordingBase(which, v, seg.book, seg.ch, h);
+      var meta = null;
+      if (correction) {
+        try {
+          var local = await fetch(correction + '.json', { cache: 'no-cache' });
+          var verified = local.ok ? await local.json() : null;
+          if (verified && verified.h === want) { base = correction; meta = verified; }
+        } catch (_) { /* Keep the original playable if the correction is unavailable. */ }
+      }
+      if (!meta) {
+        var res = await fetch(base + '.json', { cache: 'no-cache' });
+        if (!res.ok) return null;
+        meta = await res.json();
+        if (meta.h !== want) return null;
+      }
       var win = playbackWindow(seg, meta);
       return {
         url: base + '.opus',
@@ -1239,6 +1256,7 @@
     mergeBooks: mergeBooks,
     bookNeedsFallback: bookNeedsFallback,
     chosenVoice: chosenVoice,
+    correctedRecordingBase: correctedRecordingBase,
     createSleepTimer: createSleepTimer,
     mount: mount
   };
