@@ -1,8 +1,9 @@
 /* Service worker: saves the whole site for offline reading. Bump VERSION when files change
    (tools/add-book.js does this automatically). All paths are relative, so the site works
    from a domain root or a subpath such as https://USER.github.io/cjt-bible/. */
-const VERSION = 'cjt-v369';
+const VERSION = 'cjt-v371';
 const CORE = [
+  'faith-assistant.html', 'ai-safety.html', 'css/faith-assistant.css', 'js/faith-assistant.js', 'js/faith-safety.js',
   './', 'index.html', 'terms.html', 'privacy.html', 'devotional.html', 'bible-in-a-year.html', 'unsubscribe.html', 'how-to-use.html', 'css/style.css',
   'js/boot.js', 'js/languages.js', 'js/language.js',
   'js/account-config.js', 'js/devotional-email-config.js', 'js/devotional-email.js',
@@ -60,6 +61,8 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   const path = new URL(req.url).pathname;
+  // The AI release switch must never fall back to a cached enabled setting.
+  if (/\/data\/faith-release\.json$/.test(path)) { event.respondWith(fetch(req, {cache:'no-store'})); return; }
   // Large translation downloads stay on the network. Caching a whole Bible
   // PDF inside the service worker would fill a phone's storage.
   if (/\/downloads\/.+\.(pdf|epub|json|txt|zip|usfm|md)$/i.test(path)) return;
