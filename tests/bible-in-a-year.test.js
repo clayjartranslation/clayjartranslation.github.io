@@ -205,7 +205,7 @@ const jubWin = biay.playbackWindow(jubSeg, jubMeta);
 assert.strictEqual(jubWin.start, 0, 'full chapter starts at 0 so the intro is heard');
 assert.strictEqual(jubWin.end, null, 'full chapter waits for the ended event');
 assert.strictEqual(jubWin.timed, false);
-assert.strictEqual(jubWin.usedFullChapter, false);
+assert.strictEqual(jubWin.playable, true);
 assert.strictEqual(biay.shouldAdvanceAtTime(360.02, jubWin.end, true), false, 'must not cut a full chapter at meta.d');
 assert.strictEqual(biay.shouldAdvanceAtTime(360.07, jubWin.end, true), false);
 
@@ -229,7 +229,7 @@ assert.strictEqual(prWin.end, 80.2);
 const untimed = biay.playbackWindow({ startV: 10, endV: 12, fullChapter: false }, { v: {} });
 assert.strictEqual(untimed.start, 0);
 assert.strictEqual(untimed.end, null);
-assert.strictEqual(untimed.usedFullChapter, true);
+assert.strictEqual(untimed.playable, false, 'a partial reading with no cues must never play the whole chapter');
 
 const janWindows = janList.filter((s) => s.book === 'genesis' && s.fullChapter).map((s) => biay.playbackWindow(s, { v: { '1': 3.1, '2': 8 }, d: 200 }));
 assert.ok(janWindows.length && janWindows.every((w) => w.start === 0 && w.end == null), 'January 1 whole Genesis chapters play in full');
@@ -338,16 +338,16 @@ const lastVerseWin = biay.playbackWindow({ book: 'ezekiel', ch: 29, startV: 18, 
 });
 assert.ok(lastVerseWin.start >= 174.8 && lastVerseWin.start <= 175.0);
 assert.strictEqual(lastVerseWin.end, null, 'last-verse partial clip must wait for ended rather than cutting at meta.d');
-assert.strictEqual(lastVerseWin.usedFullChapter, false);
+assert.strictEqual(lastVerseWin.playable, true);
 
-// Unreliable (non-monotonic) verse timings must fall back to full chapter safely rather than cutting off.
+// Unreliable (non-monotonic) verse timings make a partial reading unplayable, so another narration is used.
 const corruptWin = biay.playbackWindow({ book: 'ezekiel', ch: 30, startV: 5, endV: 10, lastV: 26, fullChapter: false }, {
   v: { '5': 50, '6': 40, '11': 80 },
   d: 238.18
 });
 assert.strictEqual(corruptWin.start, 0);
 assert.strictEqual(corruptWin.end, null);
-assert.strictEqual(corruptWin.usedFullChapter, true);
+assert.strictEqual(corruptWin.playable, false);
 
 
 // A missing cue must not suppress the rest of the chapter or mis-mark the gap.
@@ -357,6 +357,24 @@ assert.strictEqual(biay.highlightForPlayback(sparseDrama, 20, 1, 6), null);
 assert.deepStrictEqual(biay.highlightForPlayback(sparseDrama, 28, 1, 6), {kind:'verse',v:5});
 assert.strictEqual(biay.highlightForPlayback({v:{1:7,2:3,3:9}},8,1,3),null);
 assert.strictEqual(biay.highlightForPlayback(sparseDrama, 11.55, 1, 6, {usedFullChapter:true}), null);
+
+// Word timings: same word split as the aligner, exact boundaries, no whole-chapter fallback.
+assert.deepStrictEqual(biay.wordTokens('light\u2014and it was so.{a}\n\u201cYes,\u201d'), ['light\u2014', 'and', 'it', 'was', 'so.', '\u201cYes,\u201d']);
+const al = { h: 'x', dur: 20, intro: [[40, 90]], w: { '1': [[200, 250], [260, 400]], '2': [[480, 600]], '4': [[700, 900]], '5': [[960, 1200]] } };
+const am = biay.alignedMeta({ h: 'x', d: 20, v: { '1': 1.9, '2': 4.7 } }, al);
+assert.strictEqual(am.v['2'], 4.8);
+assert.strictEqual(biay.alignedMeta({ h: 'other', d: 20 }, al), null, 'timings for different text are ignored');
+assert.strictEqual(biay.alignedMeta({ h: 'x', d: 31 }, al), null, 'timings for a re-recorded file are ignored');
+const w2 = biay.playbackWindow({ startV: 2, endV: 4, lastV: 5, fullChapter: false }, am);
+assert.ok(w2.start >= 4.0 && w2.start < 4.8, 'starts in the pause before verse 2: ' + w2.start);
+assert.ok(w2.end > 9.0 && w2.end < 9.6, 'stops after verse 4 and before verse 5: ' + w2.end);
+assert.strictEqual(biay.playbackWindow({ startV: 3, endV: 3, lastV: 5, fullChapter: false }, am).playable, false, 'a verse with no words has nothing to play');
+assert.strictEqual(biay.wordAt(al.w['1'], 1.0), -1);
+assert.strictEqual(biay.wordAt(al.w['1'], 2.1), 0);
+assert.strictEqual(biay.wordAt(al.w['1'], 2.7), 1);
+const spanned = biay.portionScripture(genesis, 1, 1, 3, { words: true });
+assert.strictEqual((spanned.match(/class="w"/g) || []).length, genesis.chapters[0].verses.slice(0, 3).reduce((n, v) => n + biay.wordTokens(v.text).length, 0));
+assert.strictEqual(spanned.replace(/<span class="w" data-w="\d+">([^<]*)<\/span>/g, '$1'), biay.portionScripture(genesis, 1, 1, 3), 'word spans must not change the displayed text');
 
 console.log('bible-in-a-year tests ok');
 

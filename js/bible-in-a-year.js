@@ -17,7 +17,7 @@
   var CTB_REC = 'https://huggingface.co/datasets/pdoggjoe/clay-jar-treasure-audio/resolve/main/';
   var REC_FALLBACK = { drama_f: 'af_heart', drama_m: 'am_michael' };
   var SETTINGS_KEY = { cjt: 'cjt-settings', ctb: 'ctb-settings' };
-  var CACHE_VERSION = 'cjt-v369';
+  var CACHE_VERSION = 'cjt-v370';
   var NARRATION_LABELS = {am_michael: 'Single narration (male)', af_heart: 'Single narration (female)',
     drama_m: 'Dramatized (male narrator)', drama_f: 'Dramatized (female narrator)'};
   var SLEEP_PRESETS = [5, 10, 15, 30, 45, 60, 90];
@@ -196,11 +196,43 @@
     return { start: Number(start), end: end == null || end === '' || isNaN(Number(end)) ? null : Number(end), timed: true };
   }
 
-  // Full chapters play from the start of the file (including the intro) until
-  // the audio element's native "ended" event. Using verse 1 as the start, or
-  // the timing file's duration as the end, cuts off the intro and the last
-  // words at a chapter or reading transition — especially on iPhone Safari,
-  // which also fires "ended" when the src is swapped early.
+  // Word timings come from audio/align/*.json: every displayed word force-aligned
+  // to the recording itself (tools/audio-align). Nothing here estimates a duration.
+  var WORD_TOKEN = /[^\s\u2014\u2013]+[\u2014\u2013]*|[\u2014\u2013]+/g;
+  function wordTokens(text) { return String(text).replace(/\{[a-z]+\}/g, '').match(WORD_TOKEN) || []; }
+
+  // Recording metadata with verse cues replaced by the measured word timings.
+  // Returns null when the timing file does not belong to this text and recording.
+  function alignedMeta(meta, align) {
+    if (!meta || !align || !align.w || align.h !== meta.h) return null;
+    var d = clipDuration(meta);
+    if (d != null && Math.abs(d - align.dur) > 1) return null;
+    var out = { h: meta.h, d: align.dur, v: {}, e: {}, words: {}, sp: meta.sp, aligned: true };
+    Object.keys(align.w).forEach(function (v) {
+      var row = align.w[v];
+      if (!row.length) return;
+      out.words[v] = row;
+      out.v[v] = row[0][0] / 100;
+      out.e[v] = row[row.length - 1][1] / 100;
+    });
+    ['intro', 'title'].forEach(function (k) {
+      var row = align[k];
+      if (!row || !row.length) return;
+      out[k] = row[0][0] / 100;
+      out.words[k] = row;
+    });
+    return out;
+  }
+
+  // Index of the word being spoken in one verse, or -1 before it starts or well after it ends.
+  function wordAt(row, currentTime) {
+    var t = (Number(currentTime) + 0.04) * 100, k = -1;
+    if (!row || isNaN(t)) return -1;
+    for (var i = 0; i < row.length && row[i][0] <= t; i++) k = i;
+    if (k === row.length - 1 && k >= 0 && t > row[k][1] + 60) return -1;
+    return k;
+  }
+
   function timingsOrdered(meta, startV, endV) {
     if (!meta || !meta.v) return false;
     var prev = -Infinity, have = 0;
@@ -215,30 +247,50 @@
     return have > 0;
   }
 
+  function cue(meta, v) {
+    var t = meta && meta.v ? meta.v[String(v)] : null;
+    return (t == null || t === '' || isNaN(Number(t))) ? null : Number(t);
+  }
+
+  // Where one portion starts and stops in its chapter recording. A partial
+  // reading never falls back to the whole chapter: if its boundaries cannot be
+  // located, it is marked unplayable so another narration can be used.
+  // Full chapters play from the start of the file (with the spoken intro) until
+  // the native "ended" event, so the last words are never cut off.
   function playbackWindow(seg, meta) {
-    var clip = meta ? clipTimes(meta, seg.startV, seg.endV) : null;
-    var full = !!(seg && seg.fullChapter);
-    var ordered = seg && clip ? timingsOrdered(meta, seg.startV, seg.endV) : false;
-    var badEnd = clip && clip.end != null && clip.end <= clip.start;
-    var usedFull = !full && (!clip || !ordered || badEnd);
-    if (full || usedFull) {
-      return { start: 0, end: null, timed: false, usedFullChapter: usedFull };
+    var whole = { start: 0, end: null, timed: false, playable: true };
+    if (seg.fullChapter) return whole;
+    var bad = { start: 0, end: null, timed: false, playable: false };
+    if (!meta || !meta.v) return bad;
+    var cued = Object.keys(meta.v).map(Number).filter(function (v) { return cue(meta, v) != null; }).sort(function (a, b) { return a - b; });
+    var inside = cued.filter(function (v) { return v >= seg.startV && v <= seg.endV; });
+    var before = cued.filter(function (v) { return v < seg.startV; });
+    var after = cued.filter(function (v) { return v > seg.endV; });
+    if (!inside.length || !timingsOrdered(meta, seg.startV, seg.endV)) return bad;
+    var first = inside[0], last = inside[inside.length - 1];
+    var next = after.length ? after[0] : null;
+    if (!meta.aligned) {
+      // Verse cues only: a missing boundary cue is acceptable only for a verse with no text.
+      var empty = seg.emptyVerses || [], v;
+      for (v = seg.startV; v < first; v++) if (empty.indexOf(v) < 0) return bad;
+      var stop = next == null ? (seg.lastV || seg.endV) + 1 : next;
+      for (v = seg.endV + 1; v < stop; v++) if (empty.indexOf(v) < 0) return bad;
     }
-    // Start a short lead-in before the first verse so a late iOS seek does not
-    // clip the first word. Do not reach back into the previous verse's start.
-    var start = clip.start;
-    var lead = 0.15;
-    var prev = meta && meta.v ? meta.v[String(Number(seg.startV) - 1)] : null;
-    var floor = 0;
-    if (prev != null && prev !== '' && !isNaN(Number(prev))) {
-      floor = Number(prev) + Math.max(0.2, (clip.start - Number(prev)) * 0.7);
+    if (next != null && cue(meta, next) <= cue(meta, first)) return bad;
+    var from = cue(meta, first), start = 0, end = null;
+    if (seg.startV > 1) {
+      var prevEnd = before.length && meta.aligned ? meta.e[String(before[before.length - 1])] : null;
+      start = from - 0.15;
+      if (prevEnd != null) start = Math.max(start, Math.min(prevEnd + 0.06, from - 0.02));
+      else if (before.length) start = Math.max(start, cue(meta, before[before.length - 1]) + (from - cue(meta, before[before.length - 1])) * 0.7);
+      start = Math.max(0, start);
     }
-    start = Math.max(floor, clip.start - lead, 0);
-    // When this portion ends at the chapter's last verse (no next verse in meta.v),
-    // wait for the native 'ended' event rather than cutting off at meta.d.
-    var hasNext = meta && meta.v && meta.v[String(Number(seg.endV) + 1)] != null && meta.v[String(Number(seg.endV) + 1)] !== '';
-    var end = hasNext ? clip.end : null;
-    return { start: start, end: end, timed: true, usedFullChapter: false };
+    if (next != null) {
+      end = cue(meta, next);
+      // Stop in the pause after the last word, before the next verse begins.
+      if (meta.aligned) end = Math.max(Math.min(meta.e[String(last)] + 0.3, end - 0.08), Math.min(meta.e[String(last)], end));
+    }
+    return { start: start, end: end, timed: true, playable: true };
   }
 
   function shouldAdvanceAtTime(currentTime, clipEnd, playing) {
@@ -313,6 +365,7 @@
     if (!timingsOrdered(meta, startV, endV)) return null;
     if (!inClipWindow(currentTime, opts.clipStart, opts.clipEnd)) return null;
     var items = portionItems(meta, startV, endV);
+    if (meta.aligned) items = items.filter(function (it) { return it.kind !== 'verse' || meta.words[String(it.v)]; });
     var times = recTimes(meta, items);
     var k = itemIndexAtTime(times, currentTime);
     if (k < 0) return null;
@@ -344,11 +397,28 @@
     var verses = ch.verses.filter(function (v) { return v.v >= startV && v.v <= endV; });
     if (!verses.length) return '';
     var usedMarks = {};
-    function bodyOf(text) {
+    function marked(text) {
       return esc(text).replace(/\{([a-z]+)\}/g, function (_, m) {
         usedMarks[m] = true;
         return '<sup class="fn-mark">' + m + '</sup>';
       });
+    }
+    // With word timings, each displayed word gets its own span (same split as the aligner).
+    function bodyOf(text) {
+      if (!opts.words) return marked(text);
+      var clean = String(text).replace(/\{[a-z]+\}/g, ''), spans = [], m;
+      var re = new RegExp(WORD_TOKEN.source, 'g');
+      while ((m = re.exec(clean))) spans.push([m.index, m.index + m[0].length]);
+      var out = '', pos = 0, k = 0, open = false;
+      String(text).split(/(\{[a-z]+\})/).forEach(function (part, pi) {
+        if (pi % 2) { out += marked(part); return; }
+        for (var c = 0; c < part.length; c++, pos++) {
+          if (spans[k] && pos === spans[k][0]) { out += '<span class="w" data-w="' + k + '">'; open = true; }
+          out += esc(part.charAt(c));
+          if (open && pos === spans[k][1] - 1) { out += '</span>'; open = false; k++; }
+        }
+      });
+      return out;
     }
     var paraStarts = (Array.isArray(ch.paras) && ch.paras.length) ? ch.paras.slice() : [ch.verses[0].v];
     var ends = paraStarts.concat([ch.verses[ch.verses.length - 1].v + 1]);
@@ -466,6 +536,7 @@
     var main = typeof document !== 'undefined' ? document.getElementById('biay') : null;
     if (!main) return;
     var site = main.getAttribute('data-site') || 'cjt';
+    var rootPath = site === 'ctb' ? '../' : '';
     var bookCache = {};
     var recIndexes = {};
     var audioCache = {};
@@ -520,6 +591,18 @@
       return bookCache[key];
     }
 
+    var localDrama = null;
+    function loadLocalDrama() {
+      if (!localDrama) localDrama = fetch(rootPath + 'audio/drama-supplement/index.json', { cache: 'no-cache' })
+        .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      return localDrama;
+    }
+
+    async function getJSON(url) {
+      try { var r = await fetch(url, { cache: 'no-cache' }); return r.ok ? await r.json() : null; }
+      catch (e) { return null; }
+    }
+
     function loadIndex(which) {
       if (recIndexes[which] && recIndexes[which].then) return recIndexes[which];
       recIndexes[which] = fetch(recBase(which) + 'index.json', { cache: 'no-cache' }).then(function (r) {
@@ -528,47 +611,75 @@
       return recIndexes[which];
     }
 
+    // Recordings that could serve this voice, best first: the chosen narrator, the
+    // site's own dramatized supplement, then the plain narrator of the same gender.
+    async function candidates(seg, which, voice) {
+      var idx = await loadIndex(which), list = [];
+      function remote(v) {
+        var h = wantedHash(idx, v, seg.book, seg.ch);
+        if (h) list.push({ voice: v, hash: h, base: recBase(which) + v + '/' + seg.book + '/' + seg.ch, key: which === 'cjt' ? v + '/' + seg.book + '/' + seg.ch : '' });
+      }
+      remote(voice);
+      if (REC_FALLBACK[voice]) {
+        if (which === 'cjt') {
+          var local = await loadLocalDrama();
+          var h = wantedHash(local, voice, seg.book, seg.ch);
+          var path = voice + '/' + seg.book + '/' + seg.ch;
+          if (h) list.push({ voice: voice, hash: h, base: rootPath + 'audio/drama-supplement/' + path, key: 'local/' + path });
+        }
+        remote(REC_FALLBACK[voice]);
+      }
+      return list;
+    }
+
     async function resolveOne(seg, which, voice) {
       if (!voice || !window.crypto || !crypto.subtle) return null;
-      var idx = await loadIndex(which);
-      var v = voice;
-      if (!indexHas(idx, v, seg.book, seg.ch) && REC_FALLBACK[v]) v = REC_FALLBACK[v];
-      var want = wantedHash(idx, v, seg.book, seg.ch);
-      if (!want) return null;
+      var list = await candidates(seg, which, voice);
+      if (!list.length) return null;
       var book = await loadBook(which, seg.book);
       if (!book) return null;
       var ch = (book.chapters || []).filter(function (x) { return x.n === seg.ch; })[0];
       if (!ch) return null;
       var h = await sha12(chapterHashText(ch));
-      if (h !== want) return null;
-      var base = recBase(which) + v + '/' + seg.book + '/' + seg.ch;
-      var correction = correctedRecordingBase(which, v, seg.book, seg.ch, h);
-      var meta = null;
-      if (correction) {
-        try {
-          var local = await fetch(correction + '.json', { cache: 'no-cache' });
-          var verified = local.ok ? await local.json() : null;
-          if (verified && verified.h === want) { base = correction; meta = verified; }
-        } catch (_) { /* Keep the original playable if the correction is unavailable. */ }
+      seg.emptyVerses = ch.verses.filter(function (x) { return !wordTokens(x.text).length; }).map(function (x) { return x.v; });
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (c.hash !== h) continue;
+        var base = c.base, key = c.key, meta = null;
+        var correction = correctedRecordingBase(which, c.voice, seg.book, seg.ch, h);
+        if (correction) {
+          var verified = await getJSON(rootPath + correction + '.json');
+          if (verified && verified.h === h) {
+            base = rootPath + correction;
+            key = 'corrections/' + correction.split('/').pop();
+            meta = verified;
+          }
+        }
+        // A listed recording can be missing on the host; try the next candidate.
+        if (!meta) meta = await getJSON(base + '.json');
+        if (!meta) continue;
+        var align = key ? await getJSON(rootPath + 'audio/align/' + key + '.json') : null;
+        // Word timings for the current text were matched against this audio, so they
+        // also vouch for a recording whose own text stamp is out of date (Jubilees 34).
+        var stale = meta.h !== h;
+        if (stale && !(align && align.h === h)) continue;
+        var timed = alignedMeta(stale ? Object.assign({}, meta, { h: h }) : meta, align);
+        if (timed) meta = timed;
+        else if (stale) continue;
+        var win = playbackWindow(seg, meta);
+        if (!win.playable) continue;
+        return {
+          url: base + '.opus',
+          meta: meta,
+          voice: c.voice,
+          source: which,
+          start: win.start,
+          end: win.end,
+          timed: win.timed,
+          label: seg.label
+        };
       }
-      if (!meta) {
-        var res = await fetch(base + '.json', { cache: 'no-cache' });
-        if (!res.ok) return null;
-        meta = await res.json();
-        if (meta.h !== want) return null;
-      }
-      var win = playbackWindow(seg, meta);
-      return {
-        url: base + '.opus',
-        meta: meta,
-        voice: v,
-        source: which,
-        start: win.start,
-        end: win.end,
-        timed: win.timed,
-        usedFullChapter: win.usedFullChapter,
-        label: seg.label
-      };
+      return null;
     }
 
     async function resolveAudio(seg, settings) {
@@ -584,7 +695,8 @@
           var ctb = await resolveOne(seg, 'ctb', voiceCtb || voiceCjt);
           if (ctb) return ctb;
         }
-        var cjt = await resolveOne(seg, 'cjt', voiceCjt || voiceCtb);
+        // "Device voice" is a chapter-reader setting; this page plays recordings.
+        var cjt = await resolveOne(seg, 'cjt', voiceCjt || voiceCtb || 'af_heart');
         if (cjt) {
           if (tryCtb) cjt.fellBackToCjt = true;
           return cjt;
@@ -592,6 +704,8 @@
         return null;
       })();
       audioCache[key] = p;
+      // Do not remember a failed lookup (for example a dropped connection).
+      p.then(function (r) { if (!r) delete audioCache[key]; }, function () { delete audioCache[key]; });
       return p;
     }
 
@@ -634,7 +748,20 @@
       player.lastHighlightKey = '';
       var root = scriptureEl();
       if (!root) return;
-      Array.prototype.forEach.call(root.querySelectorAll('.speaking'), function (x) { x.classList.remove('speaking'); });
+      Array.prototype.forEach.call(root.querySelectorAll('.speaking, .now'), function (x) { x.classList.remove('speaking', 'now'); });
+    }
+
+    function markWord(el, target) {
+      var meta = player.meta;
+      if (!el || !meta || !meta.aligned) return;
+      var row = meta.words[target.kind === 'title' ? 'title' : String(target.v)];
+      var spans = el.querySelectorAll('.w');
+      // A count mismatch means the text on screen is not what was aligned: mark the verse only.
+      var k = row && spans.length === row.length ? wordAt(row, player.audio.currentTime) : -1;
+      var old = el.querySelector('.w.now');
+      if (old === (spans[k] || null)) return;
+      if (old) old.classList.remove('now');
+      if (spans[k]) spans[k].classList.add('now');
     }
 
     function markSpeaking() {
@@ -649,8 +776,7 @@
       if (!seg || !audio) return;
       var target = highlightForPlayback(player.meta, audio.currentTime, seg.startV, seg.endV, {
         clipStart: player.clipStart,
-        clipEnd: player.clipEnd,
-        usedFullChapter: !!player.clipUsedFull
+        clipEnd: player.clipEnd
       });
       if (!target) {
         if (player.lastHighlightKey) clearSpeaking();
@@ -659,10 +785,11 @@
       var hKey = player.i + ':' + target.kind + ':' + target.v;
       var el = target.kind === 'title' ? root.querySelector('.ch-title') : document.getElementById('biay-v' + target.v);
       if (!el) return;
-      if (hKey === player.lastHighlightKey && el.classList.contains('speaking')) return;
+      if (hKey === player.lastHighlightKey && el.classList.contains('speaking')) { markWord(el, target); return; }
       clearSpeaking();
       player.lastHighlightKey = hKey;
       el.classList.add('speaking');
+      markWord(el, target);
       var bar = barEl();
       var header = document.querySelector('header.bar');
       var top = ((header && header.getBoundingClientRect().bottom) || 70) + 8;
@@ -690,7 +817,8 @@
         var html = portionScripture(book, seg.ch, seg.startV, seg.endV, {
           label: seg.label,
           kindLabel: seg.kindLabel,
-          fellBack: !!(info && info.fellBackToCjt)
+          fellBack: !!(info && info.fellBackToCjt),
+          words: !!(info && info.meta && info.meta.aligned) && !/\.translate\.goog$/i.test(location.hostname)
         });
         pane.innerHTML = html || '<p class="muted">The text for this portion could not be loaded.</p>';
         pane.hidden = false;
@@ -720,7 +848,6 @@
       if (note) {
         var bits = [];
         if (NARRATION_LABELS[player.voice]) bits.push('Narration: ' + NARRATION_LABELS[player.voice] + '.');
-        if (player.usedFullChapter) bits.push('A verse range in this day’s readings has no verse timings, so the full chapter is playing.');
         if (player.fallbackNotes.length) bits.push(player.fallbackNotes[player.fallbackNotes.length - 1]);
         if (player.skipped.length && !player.playing && player.i >= player.list.length) bits.push('Skipped ' + player.skipped.join(', ') + ' (no recording yet).');
         note.textContent = bits.join(' ');
@@ -743,17 +870,41 @@
       return !a.seeking && player.clipStart > 0.15 && t >= player.clipStart - 1.2 && (player.clipEnd == null || t < player.clipEnd);
     }
 
+    function seekLanded() {
+      player.seekPending = false;
+      var a = player.audio;
+      if (!a) return;
+      a.muted = false;
+      // iPhone Safari may pause a player that is unmuted; keep it going.
+      if (player.playing && a.paused && !a.ended) { var pr = a.play(); if (pr && pr.catch) pr.catch(function () { pausePlay(); }); }
+    }
+
+    function followFrames() {
+      if (player.frame || typeof requestAnimationFrame !== 'function') return;
+      var step = function () {
+        player.frame = null;
+        if (!player.playing) return;
+        if (!player.advancing && !player.seekPending && player.audio) {
+          if (shouldAdvanceAtTime(player.audio.currentTime, player.clipEnd, true)) advance(1, false);
+          else markSpeaking();
+        }
+        player.frame = requestAnimationFrame(step);
+      };
+      player.frame = requestAnimationFrame(step);
+    }
+
     function startClock() {
       stopClock();
+      followFrames();
       player.clock = setInterval(function () {
         if (!player.playing || !player.audio || sleep.check(false)) return;
         var a = player.audio;
         if (player.seekPending) {
           if (seekHasLanded(a)) {
-            player.seekPending = false;
+            seekLanded();
           } else {
             if (!player.advancing && !a.seeking && a.readyState >= 1 && player.clipStart > 0.15 &&
-                player.seekRetries < 3 && (Date.now() - player.seekIssuedAt) > 450) {
+                player.seekRetries < 20 && (Date.now() - player.seekIssuedAt) > 700) {
               player.seekIssuedAt = Date.now();
               player.seekRetries += 1;
               try { a.currentTime = player.clipStart; } catch (e) {}
@@ -789,10 +940,10 @@
         advance(1, false);
       });
       a.addEventListener('timeupdate', function () {
-        if (sleep.check(false) || player.advancing) return;
+        if (sleep.check(false) || player.advancing || !player.playing) return;
         if (player.seekPending) {
           if (seekHasLanded(a)) {
-            player.seekPending = false;
+            seekLanded();
             markSpeaking();
           }
           return;
@@ -830,7 +981,6 @@
           player.pendingIndex = null;
           player.i = i;
           player.voice = info.voice;
-          if (info.usedFullChapter) player.usedFullChapter = true;
           if (info.fellBackToCjt) {
             player.fallbackNotes.push(seg.label + ' is playing from the Clay Jar Translation recording.');
           }
@@ -840,8 +990,7 @@
           player.meta = info.meta || null;
           player.clipStart = start;
           player.clipEnd = info.end;
-          player.clipUsedFull = !!info.usedFullChapter;
-          player.canHighlight = timingsOrdered(player.meta, seg.startV, seg.endV) && !info.usedFullChapter;
+          player.canHighlight = timingsOrdered(player.meta, seg.startV, seg.endV);
           player.times = recTimes(player.meta, portionItems(player.meta, seg.startV, seg.endV));
           player.seekPending = start > 0.15;
           player.seekIssuedAt = 0;
@@ -857,6 +1006,8 @@
           }
           audio.setAttribute('data-play-token', String(tok));
           audio.playbackRate = Number(settings.rate) || 1;
+          // Silent until the seek lands, so earlier verses are never heard.
+          audio.muted = player.seekPending;
           var applySeek = function () {
             if (tok !== player.token) return;
             // Full chapters start at 0; do not seek to verse 1 (that skips the intro).
@@ -878,7 +1029,7 @@
           var seekDone = function () {
             if (tok !== player.token) return;
             if (start <= 0.15 || seekHasLanded(audio)) {
-              player.seekPending = false;
+              seekLanded();
               audio.removeEventListener('seeked', seekDone);
               markSpeaking();
             }
@@ -956,7 +1107,10 @@
     function advance(dir, manual) {
       if (player.advancing && !manual) return;
       var next = player.i + (dir || 1);
+      // Silence anything past this portion while the next one is looked up.
+      if (!manual && player.clipEnd != null && player.audio) player.audio.muted = true;
       if (!manual && sleep.check(true)) {
+        try { ensureAudio().pause(); } catch (e) {}
         if (next < player.list.length) player.pendingIndex = next;
         return;
       }
@@ -1009,6 +1163,9 @@
       if (!sleep.active()) sleep.clear();
       if (player.pendingIndex !== null) { playIndex(player.pendingIndex, true); return; }
       var audio = ensureAudio();
+      audio.muted = !!player.seekPending;
+      // Resuming after a portion's end (sleep timer) moves on rather than reading past it.
+      if (shouldAdvanceAtTime(audio.currentTime, player.clipEnd, true)) { playIndex(Math.min(player.i + 1, player.list.length - 1), true); return; }
       if (audio.getAttribute('data-src')) {
         var tok = ++player.token;
         audio.setAttribute('data-play-token', String(tok));
@@ -1058,7 +1215,6 @@
       }
       player.skipped = [];
       player.fallbackNotes = [];
-      player.usedFullChapter = false;
       setPlayerChrome(true);
       playIndex(i, true);
     }
@@ -1067,6 +1223,8 @@
       player.list = playlist;
       player.i = 0;
       ensureAudio();
+      // Look up each section's first recording now, so the first tap can start at once (iPhone).
+      playlist.forEach(function (seg, i) { if (!i || playlist[i - 1].kind !== seg.kind) prefetch(i, readSettings(site)); });
       var playDay = document.getElementById('biayPlayDay');
       if (playDay) playDay.addEventListener('click', function () { startFrom(null); });
       var toggle = document.getElementById('biayToggle');
@@ -1109,7 +1267,7 @@
       return '<div class="biay-player" id="biayPlayer">' +
         '<audio id="biayAudio" preload="auto" playsinline hidden></audio>' +
         '<button type="button" class="btn primary" id="biayPlayDay">Play today’s readings</button>' +
-        '<p class="muted" id="biayPlayHint">As the recording plays, the words of that portion appear below, and the verse being read is marked.</p>' +
+        '<p class="muted" id="biayPlayHint">As the recording plays, the words of that portion appear below, and the verse and word being read are marked.</p>' +
         '<p class="muted" id="biayPlayerVersion">Player ' + CACHE_VERSION + '</p>' +
         '<div class="biay-scripture" id="biayScripture" hidden></div>' +
         '<div class="biay-player-bar" id="biayPlayerBar" hidden>' +
@@ -1243,6 +1401,9 @@
     clipTimes: clipTimes,
     clipDuration: clipDuration,
     playbackWindow: playbackWindow,
+    wordTokens: wordTokens,
+    alignedMeta: alignedMeta,
+    wordAt: wordAt,
     shouldAdvanceAtTime: shouldAdvanceAtTime,
     CACHE_VERSION: CACHE_VERSION,
     portionItems: portionItems,
