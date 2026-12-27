@@ -17,7 +17,7 @@
   var CTB_REC = 'https://huggingface.co/datasets/pdoggjoe/clay-jar-treasure-audio/resolve/main/';
   var REC_FALLBACK = { drama_f: 'af_heart', drama_m: 'am_michael' };
   var SETTINGS_KEY = { cjt: 'cjt-settings', ctb: 'ctb-settings' };
-  var CACHE_VERSION = 'cjt-v370';
+  var CACHE_VERSION = 'cjt-v371';
   var NARRATION_LABELS = {am_michael: 'Single narration (male)', af_heart: 'Single narration (female)',
     drama_m: 'Dramatized (male narrator)', drama_f: 'Dramatized (female narrator)'};
   var SLEEP_PRESETS = [5, 10, 15, 30, 45, 60, 90];
@@ -1267,7 +1267,8 @@
       return '<div class="biay-player" id="biayPlayer">' +
         '<audio id="biayAudio" preload="auto" playsinline hidden></audio>' +
         '<button type="button" class="btn primary" id="biayPlayDay">Play today’s readings</button>' +
-        '<p class="muted" id="biayPlayHint">As the recording plays, the words of that portion appear below, and the verse and word being read are marked.</p>' +
+        '<p class="muted" id="biayPlayHint">As the recording plays, the words of that portion appear below, and the verse and word being read are marked.' +
+        (site === 'cjt' ? ' Word highlighting is timed from the audio itself, not estimated.' : '') + '</p>' +
         '<p class="muted" id="biayPlayerVersion">Player ' + CACHE_VERSION + '</p>' +
         '<div class="biay-scripture" id="biayScripture" hidden></div>' +
         '<div class="biay-player-bar" id="biayPlayerBar" hidden>' +
