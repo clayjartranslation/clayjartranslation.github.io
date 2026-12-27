@@ -429,6 +429,7 @@ td:first-child { font-weight: 600; min-width: 8rem; }
 .scripture .verse.picked { background: color-mix(in srgb, var(--clay) 13%, transparent); }
 .scripture .verse.speaking { background: var(--speak); box-shadow: 0 0 0 .22em var(--speak); }
 .scripture .ch-title.speaking { background: var(--speak); }
+.scripture .w.now { background: color-mix(in srgb, var(--clay) 32%, transparent); border-radius: 3px; box-shadow: 0 0 0 .08em color-mix(in srgb, var(--clay) 32%, transparent); }
 .vnum[role="button"] { cursor: pointer; }
 .vnum[role="button"]:focus-visible { outline: 2px solid var(--clay); border-radius: 4px; }
 .verse.bm .vnum::before { content: ""; display: inline-block; width: .5em; height: .85em; margin-right: .15em; background: var(--clay); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); vertical-align: -.05em; }
