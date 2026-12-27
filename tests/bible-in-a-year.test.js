@@ -376,6 +376,19 @@ const spanned = biay.portionScripture(genesis, 1, 1, 3, { words: true });
 assert.strictEqual((spanned.match(/class="w"/g) || []).length, genesis.chapters[0].verses.slice(0, 3).reduce((n, v) => n + biay.wordTokens(v.text).length, 0));
 assert.strictEqual(spanned.replace(/<span class="w" data-w="\d+">([^<]*)<\/span>/g, '$1'), biay.portionScripture(genesis, 1, 1, 3), 'word spans must not change the displayed text');
 
+// Partial readings are cut into their own clip instead of seeking (iPhone Safari).
+{
+  const file = new Uint8Array(require('fs').readFileSync(require('path').join(__dirname, '../audio/drama-supplement/drama_m/genesis/36.opus')));
+  const clip = biay.clipOggOpus(file, 10, 15);
+  assert.strictEqual(String.fromCharCode(...clip.subarray(0, 4)), 'OggS');
+  // Last page granule minus pre-skip is the playing time at 48 kHz.
+  const head = Buffer.from(clip), last = head.lastIndexOf('OggS'), preSkip = head.readUInt16LE(head.indexOf('OpusHead') + 10);
+  assert.strictEqual(head.readUInt32LE(last + 6) - preSkip, 5 * 48000);
+  assert.strictEqual(biay.clipOggOpus(new Uint8Array(100), 1, 2), null);
+  const moved = biay.shiftMeta({ v: { '2': 12 }, e: { '2': 14 }, words: { '2': [[1200, 1400]] }, d: 100 }, 10, 15);
+  assert.deepStrictEqual([moved.v['2'], moved.e['2'], moved.words['2'][0], moved.d], [2, 4, [200, 400], 5]);
+}
+
 console.log('bible-in-a-year tests ok');
 
 // Match the resolved narration, original edition and exact source revision.

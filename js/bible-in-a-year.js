@@ -17,7 +17,7 @@
   var CTB_REC = 'https://huggingface.co/datasets/pdoggjoe/clay-jar-treasure-audio/resolve/main/';
   var REC_FALLBACK = { drama_f: 'af_heart', drama_m: 'am_michael' };
   var SETTINGS_KEY = { cjt: 'cjt-settings', ctb: 'ctb-settings' };
-  var CACHE_VERSION = 'cjt-v371';
+  var CACHE_VERSION = 'cjt-v372';
   var NARRATION_LABELS = {am_michael: 'Single narration (male)', af_heart: 'Single narration (female)',
     drama_m: 'Dramatized (male narrator)', drama_f: 'Dramatized (female narrator)'};
   var SLEEP_PRESETS = [5, 10, 15, 30, 45, 60, 90];
@@ -245,6 +245,121 @@
       have += 1;
     }
     return have > 0;
+  }
+
+  // iPhone Safari cannot seek reliably inside these Ogg Opus files: it can report
+  // the requested time while playing audio from somewhere else. So a partial
+  // reading is never reached by seeking. Its own Opus packets are copied into a
+  // new small file that begins and ends exactly at the portion (no re-encoding).
+  var OGG_CRC = (function () {
+    var table = [];
+    for (var i = 0; i < 256; i++) {
+      var r = i << 24;
+      for (var j = 0; j < 8; j++) r = (r & 0x80000000) ? (r << 1) ^ 0x04c11db7 : r << 1;
+      table.push(r >>> 0);
+    }
+    return table;
+  })();
+
+  function oggPackets(bytes) {
+    var packets = [], parts = [], at = 0, serial = 0, granule = 0;
+    while (at + 27 <= bytes.length) {
+      if (bytes[at] !== 0x4f || bytes[at + 1] !== 0x67 || bytes[at + 2] !== 0x67 || bytes[at + 3] !== 0x53) return null;
+      var view = new DataView(bytes.buffer, bytes.byteOffset + at), segments = bytes[at + 26], body = at + 27 + segments;
+      serial = view.getUint32(14, true);
+      granule = view.getUint32(6, true) + view.getUint32(10, true) * 4294967296;
+      for (var i = 0; i < segments; i++) {
+        var len = bytes[at + 27 + i];
+        parts.push(bytes.subarray(body, body + len));
+        body += len;
+        if (len < 255) { packets.push(joinBytes(parts)); parts = []; }
+      }
+      if (body > bytes.length) return null;
+      at = body;
+    }
+    return { packets: packets, serial: serial, lastGranule: granule };
+  }
+
+  function joinBytes(list) {
+    var size = 0, at = 0;
+    list.forEach(function (b) { size += b.length; });
+    var out = new Uint8Array(size);
+    list.forEach(function (b) { out.set(b, at); at += b.length; });
+    return out;
+  }
+
+  // Samples (at 48 kHz) held by one Opus packet, from its first bytes (RFC 6716).
+  function opusSamples(packet) {
+    var config = packet[0] >> 3, code = packet[0] & 3, size;
+    if (config < 12) size = [480, 960, 1920, 2880][config % 4];
+    else if (config < 16) size = [480, 960][config % 2];
+    else size = [120, 240, 480, 960][config % 4];
+    return size * (code === 0 ? 1 : code === 3 ? packet[1] & 63 : 2);
+  }
+
+  function oggPage(packets, flags, granule, serial, seq) {
+    var lacing = [];
+    packets.forEach(function (p) {
+      for (var n = p.length; n >= 255; n -= 255) lacing.push(255);
+      lacing.push(p.length % 255);
+    });
+    var head = new Uint8Array(27 + lacing.length), view = new DataView(head.buffer);
+    head.set([0x4f, 0x67, 0x67, 0x53, 0, flags]);
+    view.setUint32(6, granule % 4294967296, true);
+    view.setUint32(10, Math.floor(granule / 4294967296), true);
+    view.setUint32(14, serial, true);
+    view.setUint32(18, seq, true);
+    head[26] = lacing.length;
+    head.set(lacing, 27);
+    var page = joinBytes([head].concat(packets)), crc = 0;
+    for (var i = 0; i < page.length; i++) crc = ((crc << 8) ^ OGG_CRC[((crc >>> 24) ^ page[i]) & 255]) >>> 0;
+    new DataView(page.buffer).setUint32(22, crc, true);
+    return page;
+  }
+
+  // The part of an Ogg Opus file from "start" to "end" seconds (end null: to the
+  // end of the file). Returns null if the file cannot be read.
+  function clipOggOpus(bytes, start, end) {
+    var ogg = oggPackets(bytes);
+    if (!ogg || ogg.packets.length < 3 || String.fromCharCode.apply(null, ogg.packets[0].subarray(0, 8)) !== 'OpusHead') return null;
+    var preSkip = ogg.packets[0][10] | (ogg.packets[0][11] << 8);
+    var audio = ogg.packets.slice(2), at = [0];
+    audio.forEach(function (p, i) { at.push(at[i] + opusSamples(p)); });
+    var from = Math.round(start * 48000) + preSkip;
+    var to = end == null ? ogg.lastGranule : Math.min(ogg.lastGranule, Math.round(end * 48000) + preSkip);
+    if (!(to > from)) return null;
+    var first = 0;
+    while (first + 1 < audio.length && at[first + 1] <= from - 3840) first++;   // 80 ms for the decoder to settle
+    var skip = from - at[first];
+    var opusHead = ogg.packets[0].slice();
+    opusHead[10] = skip & 255; opusHead[11] = skip >> 8;
+    var pages = [oggPage([opusHead], 2, 0, ogg.serial, 0), oggPage([ogg.packets[1]], 0, 0, ogg.serial, 1)];
+    var group = [], done = false;
+    for (var i = first; i < audio.length && !done; i++) {
+      group.push(audio[i]);
+      done = at[i + 1] >= to || i === audio.length - 1;
+      if (done || group.length === 25) {
+        pages.push(oggPage(group, done ? 4 : 0, (done ? Math.min(to, at[i + 1]) : at[i + 1]) - at[first], ogg.serial, pages.length));
+        group = [];
+      }
+    }
+    return joinBytes(pages);
+  }
+
+  // The same timings measured from the start of the clip instead of the chapter.
+  function shiftMeta(meta, start, end) {
+    function time(t) { return t == null || t === '' ? t : Math.round((Number(t) - start) * 100) / 100; }
+    function each(map, fn) { var out = {}; Object.keys(map || {}).forEach(function (k) { out[k] = fn(map[k]); }); return out; }
+    var out = Object.assign({}, meta, { v: each(meta.v, time) });
+    var d = end != null ? end : clipDuration(meta);
+    if (d != null) out.d = time(d);
+    if (meta.e) out.e = each(meta.e, time);
+    if (meta.words) out.words = each(meta.words, function (row) {
+      return row.map(function (w) { return [w[0] - Math.round(start * 100), w[1] - Math.round(start * 100)]; });
+    });
+    ['intro', 'title'].forEach(function (k) { if (meta[k] != null) out[k] = time(meta[k]); });
+    if (meta.sp) out.sp = meta.sp.map(function (x) { return [time(x[0]), x[1]]; });
+    return out;
   }
 
   function cue(meta, v) {
@@ -632,6 +747,18 @@
       return list;
     }
 
+    async function clipURL(url, start, end) {
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          var res = await fetch(url);
+          if (!res.ok) return null;
+          var clip = clipOggOpus(new Uint8Array(await res.arrayBuffer()), start, end);
+          return clip ? URL.createObjectURL(new Blob([clip], { type: 'audio/ogg' })) : null;
+        } catch (e) { /* try once more */ }
+      }
+      return null;
+    }
+
     async function resolveOne(seg, which, voice) {
       if (!voice || !window.crypto || !crypto.subtle) return null;
       var list = await candidates(seg, which, voice);
@@ -668,13 +795,22 @@
         else if (stale) continue;
         var win = playbackWindow(seg, meta);
         if (!win.playable) continue;
+        var url = base + '.opus', offset = 0;
+        if (win.start > 0 || win.end != null) {
+          url = await clipURL(url, win.start, win.end);
+          if (!url) continue;
+          offset = win.start;
+          meta = shiftMeta(meta, win.start, win.end);
+        }
         return {
-          url: base + '.opus',
+          url: url,
+          recording: base + '.opus',
+          offset: offset,
           meta: meta,
           voice: c.voice,
           source: which,
-          start: win.start,
-          end: win.end,
+          start: 0,
+          end: null,
           timed: win.timed,
           label: seg.label
         };
@@ -975,6 +1111,7 @@
       while (i >= 0 && i < list.length) {
         var seg = list[i];
         var info = null;
+        if (nowEl()) nowEl().textContent = 'Loading ' + seg.label + '…';
         try { info = await resolveAudio(seg, settings); } catch (e) { info = null; }
         if (tok !== player.token || sleep.check(false)) return;
         if (info) {
@@ -1005,6 +1142,8 @@
             // start of the next file when the playlist advances.
           }
           audio.setAttribute('data-play-token', String(tok));
+          audio.setAttribute('data-recording', info.recording);
+          audio.setAttribute('data-offset', String(info.offset));
           audio.playbackRate = Number(settings.rate) || 1;
           // Silent until the seek lands, so earlier verses are never heard.
           audio.muted = player.seekPending;
@@ -1204,7 +1343,26 @@
     }
 
 
+    // iPhone only lets a tap start sound. Play a moment of silence right in the
+    // tap so the clip can start once it has been prepared.
+    function unlockAudio() {
+      if (player.unlocked) return;
+      player.unlocked = true;
+      var wav = new Uint8Array(844), view = new DataView(wav.buffer);
+      function text(at, t) { for (var i = 0; i < t.length; i++) wav[at + i] = t.charCodeAt(i); }
+      text(0, 'RIFF'); view.setUint32(4, 836, true); text(8, 'WAVEfmt '); view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); view.setUint16(22, 1, true); view.setUint32(24, 8000, true); view.setUint32(28, 8000, true);
+      view.setUint16(32, 1, true); view.setUint16(34, 8, true); text(36, 'data'); view.setUint32(40, 800, true);
+      wav.fill(128, 44);
+      var a = ensureAudio();
+      a.removeAttribute('data-src');
+      a.src = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    }
+
     function startFrom(kind) {
+      unlockAudio();
       if (!sleep.active()) sleep.clear();
       var list = player.list;
       var i = 0;
@@ -1223,8 +1381,6 @@
       player.list = playlist;
       player.i = 0;
       ensureAudio();
-      // Look up each section's first recording now, so the first tap can start at once (iPhone).
-      playlist.forEach(function (seg, i) { if (!i || playlist[i - 1].kind !== seg.kind) prefetch(i, readSettings(site)); });
       var playDay = document.getElementById('biayPlayDay');
       if (playDay) playDay.addEventListener('click', function () { startFrom(null); });
       var toggle = document.getElementById('biayToggle');
@@ -1403,6 +1559,8 @@
     clipDuration: clipDuration,
     playbackWindow: playbackWindow,
     wordTokens: wordTokens,
+    clipOggOpus: clipOggOpus,
+    shiftMeta: shiftMeta,
     alignedMeta: alignedMeta,
     wordAt: wordAt,
     shouldAdvanceAtTime: shouldAdvanceAtTime,

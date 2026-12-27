@@ -124,7 +124,7 @@ async function checkReadingPlanSleep() {
   let release;
   const raceTimer = biay.createSleepTimer(() => clock, () => {}, () => c.pausePlay());
   const c = vm.createContext({player, sleep: raceTimer, navigator: {}, ensureAudio: () => audio,
-    readSettings: () => ({}), site: 'cjt', stopClock(){}, updateUi(){},
+    readSettings: () => ({}), site: 'cjt', stopClock(){}, updateUi(){}, nowEl: () => null,
     resolveAudio: () => new Promise(resolve => {release = resolve;})});
   vm.runInContext(biaySlice('    async function playIndex(', '    function prefetch(') +
     biaySlice('    function pausePlay()', '    function resumePlay()'), c);
